@@ -1,0 +1,15 @@
+export const appRoutes = {
+  welcome: 'welcome',
+  main: 'main',
+  home: 'home',
+  identify: 'identify',
+  profile: 'profile',
+  profileForm: 'profile-form',
+  screeningIntro: 'screening-intro',
+  screeningTest: 'screening-test',
+  screeningResult: 'screening-result',
+  correctionPreview: 'correction-preview',
+  evaluation: 'evaluation',
+  evaluationDone: 'evaluation-done',
+  evaluationResults: 'evaluation-results',
+} as const
