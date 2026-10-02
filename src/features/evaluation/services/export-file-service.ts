@@ -17,7 +17,7 @@ export const exportFileService = {
     const file = new File(Paths.cache, `colorsense-avaliacoes-${stamp}.${format}`)
     if (file.exists) file.delete()
     file.create()
-    file.write(content)
+    await file.write(content)
     await Sharing.shareAsync(file.uri, {
       mimeType: mimeTypes[format],
       dialogTitle: 'Exportar avaliações do ColorSense',
