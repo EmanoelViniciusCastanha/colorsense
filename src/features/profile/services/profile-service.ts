@@ -16,7 +16,7 @@ export const profileService = {
   async saveProfile(input: ProfileInput, now: Date = new Date()): Promise<Profile> {
     await databaseClient.get().runAsync(
       `INSERT INTO profile (id, tipo, grau, laudo_uri, laudo_nome, correcao_ativa, intensidade, atualizado_em)
-       VALUES (1, ?, ?, ?, ?, 0, ?, ?)
+       VALUES (1, ?, ?, ?, ?, 1, ?, ?)
        ON CONFLICT(id) DO UPDATE SET
          tipo = excluded.tipo,
          grau = excluded.grau,

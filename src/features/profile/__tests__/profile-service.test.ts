@@ -12,7 +12,7 @@ describe('perfil no SQLite', () => {
     expect(await profileService.getProfile()).toBeNull()
   })
 
-  it('grava e lê o perfil com todos os campos', async () => {
+  it('grava e lê o perfil com todos os campos, com a correção ligada na criação', async () => {
     const now = new Date('2026-10-13T12:00:00.000Z')
     const report = { uri: 'file:///laudos/laudo.pdf', name: 'laudo-oftalmologia.pdf' }
     await profileService.saveProfile({ type: 'deutan', severity: 0.5, report }, now)
@@ -20,10 +20,17 @@ describe('perfil no SQLite', () => {
       type: 'deutan',
       severity: 0.5,
       report,
-      correctionActive: false,
+      correctionActive: true,
       correctionIntensity: 0.7,
       updatedAt: now.toISOString(),
     })
+  })
+
+  it('não religa a correção ao editar um perfil com a correção desligada', async () => {
+    await profileService.saveProfile({ type: 'deutan', severity: 0.5, report: null })
+    await profileService.updateCorrection({ active: false, intensity: 0.7 })
+    await profileService.saveProfile({ type: 'deutan', severity: 0.75, report: null })
+    expect((await profileService.getProfile())?.correctionActive).toBe(false)
   })
 
   it('atualiza o perfil existente sem perder a configuração de correção', async () => {
