@@ -11,6 +11,7 @@ import {
   describeCell,
   imageToViewPoint,
   moveCell,
+  sampleSizeFor,
   viewToImagePoint,
 } from '@/features/identification/functions/sampling'
 import { imageSamplerService } from '@/features/identification/services/image-sampler-service'
@@ -59,7 +60,11 @@ export function useColorSampler(frameWidth: number) {
 
   const identifyAt = (imagePoint: Point, context?: string) => {
     if (!image || !imageSize || !frameSize) return
-    const rgb = imageSamplerService.sampleAverage(image, imagePoint)
+    const rgb = imageSamplerService.sampleAverage(
+      image,
+      imagePoint,
+      sampleSizeFor(frameSize, imageSize),
+    )
     if (!rgb) {
       setError('não foi possível ler a cor neste ponto.')
       return

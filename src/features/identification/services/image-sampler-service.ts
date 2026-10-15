@@ -13,8 +13,8 @@ export const imageSamplerService = {
     return image
   },
 
-  sampleAverage(image: SkImage, center: Point): Rgb | null {
-    const area = sampleArea(center, { width: image.width(), height: image.height() })
+  sampleAverage(image: SkImage, center: Point, size: number): Rgb | null {
+    const area = sampleArea(center, { width: image.width(), height: image.height() }, size)
     const pixels = image.readPixels(area.x, area.y, {
       width: area.width,
       height: area.height,

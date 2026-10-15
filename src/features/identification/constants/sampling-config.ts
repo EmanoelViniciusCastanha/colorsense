@@ -1,4 +1,6 @@
-export const sampleSize = 5
+export const minSampleSize = 5
+
+export const sampleViewSize = 8
 
 export const exploreGridSize = 9
 

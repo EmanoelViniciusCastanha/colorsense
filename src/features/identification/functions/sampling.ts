@@ -1,4 +1,8 @@
-import { exploreGridSize, sampleSize } from '@/features/identification/constants/sampling-config'
+import {
+  exploreGridSize,
+  minSampleSize,
+  sampleViewSize,
+} from '@/features/identification/constants/sampling-config'
 import type { Direction, GridCell } from '@/features/identification/types/color-identification'
 import type { Point, Rect, Size } from '@/shared/types/geometry'
 
@@ -32,7 +36,14 @@ export function imageToViewPoint(point: Point, view: Size, image: Size): Point {
   }
 }
 
-export function sampleArea(center: Point, image: Size, size: number = sampleSize): Rect {
+export function sampleSizeFor(view: Size, image: Size): number {
+  const rect = containRect(view, image)
+  if (rect.width === 0) return minSampleSize
+  const pixels = Math.round((sampleViewSize * image.width) / rect.width)
+  return Math.max(minSampleSize, pixels % 2 === 0 ? pixels + 1 : pixels)
+}
+
+export function sampleArea(center: Point, image: Size, size: number = minSampleSize): Rect {
   const width = Math.min(size, image.width)
   const height = Math.min(size, image.height)
   const half = Math.floor(size / 2)
