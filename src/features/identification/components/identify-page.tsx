@@ -1,6 +1,16 @@
+import { useMutation } from '@tanstack/react-query'
 import * as Clipboard from 'expo-clipboard'
 import * as Speech from 'expo-speech'
-import { Camera, Check, Copy, Image as ImageIcon, Volume2 } from 'lucide-react-native'
+import {
+  Camera,
+  Check,
+  Copy,
+  Eye,
+  Image as ImageIcon,
+  Share2,
+  Sparkles,
+  Volume2,
+} from 'lucide-react-native'
 import { useState } from 'react'
 import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native'
 
@@ -14,6 +24,7 @@ import { SwitchRow } from '@/components/ui/switch-row'
 import { TextLink } from '@/components/ui/text-link'
 import { CorrectedImage } from '@/features/correction/components/corrected-image'
 import { useCorrectionMatrix } from '@/features/correction/hooks/use-correction-matrix'
+import { correctedImageService } from '@/features/correction/services/corrected-image-service'
 import { EmptyPhotoFrame } from '@/features/identification/components/empty-photo-frame'
 import { ExplorePad } from '@/features/identification/components/explore-pad'
 import { useColorSampler } from '@/features/identification/hooks/use-color-sampler'
@@ -32,8 +43,23 @@ export function IdentifyPage({ navigation }: TabScreenProps<'identify'>) {
   const [frameWidth, setFrameWidth] = useState(0)
   const [exploreMode, setExploreMode] = useState(false)
   const [copiedHex, setCopiedHex] = useState<string | null>(null)
+  const [showOriginal, setShowOriginal] = useState(false)
   const sampler = useColorSampler(frameWidth)
   const { image, frameSize, color } = sampler
+
+  const shareCorrected = useMutation({
+    mutationFn: async () => {
+      if (image && matrix) await correctedImageService.share(image, matrix)
+    },
+  })
+
+  const toggleOriginal = () => {
+    const next = !showOriginal
+    setShowOriginal(next)
+    AccessibilityInfo.announceForAccessibility(
+      next ? 'Mostrando a foto original.' : 'Mostrando a foto corrigida.',
+    )
+  }
 
   const toggleExploreMode = (value: boolean) => {
     setExploreMode(value)
@@ -97,7 +123,7 @@ export function IdentifyPage({ navigation }: TabScreenProps<'identify'>) {
             <CorrectedImage
               image={image}
               size={frameSize}
-              matrix={matrix}
+              matrix={showOriginal ? null : matrix}
               marker={sampler.marker}
             />
           </Pressable>
@@ -112,8 +138,40 @@ export function IdentifyPage({ navigation }: TabScreenProps<'identify'>) {
             {exploreMode
               ? 'Use as setas para mover o marcador.'
               : 'Toque em qualquer ponto da foto.'}
-            {matrix ? ' A foto aparece com a sua correção; o nome se refere à cor original.' : ''}
+            {matrix
+              ? showOriginal
+                ? ' Você está vendo a foto original, sem a correção.'
+                : ' A foto aparece com a sua correção; o nome se refere à cor original.'
+              : ''}
           </AppText>
+          {matrix ? (
+            <View style={styles.compare}>
+              <Button
+                compact
+                variant="secondary"
+                label={showOriginal ? 'Ver corrigida' : 'Ver original'}
+                icon={showOriginal ? Sparkles : Eye}
+                accessibilityHint="Alterna entre a foto original e a foto com a sua correção"
+                onPress={toggleOriginal}
+                testID="toggle-original"
+              />
+              <Button
+                compact
+                variant="secondary"
+                label="Compartilhar corrigida"
+                icon={Share2}
+                loading={shareCorrected.isPending}
+                accessibilityHint="Gera uma cópia da foto com a sua correção e abre o compartilhamento"
+                onPress={() => shareCorrected.mutate()}
+                testID="share-corrected"
+              />
+            </View>
+          ) : null}
+          {shareCorrected.isError ? (
+            <Notice kind="error" live>
+              não foi possível compartilhar a imagem corrigida.
+            </Notice>
+          ) : null}
           <SwitchRow
             label="Explorar por pontos"
             description="Alternativa ao toque direto"
@@ -187,6 +245,11 @@ const styles = StyleSheet.create({
     borderRadius: radius.photo,
     overflow: 'hidden',
     alignSelf: 'center',
+  },
+  compare: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: space.sm,
   },
   actions: {
     gap: space.sm,
