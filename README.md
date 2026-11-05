@@ -6,7 +6,7 @@ O ColorSense **não faz diagnóstico médico**. Ele oferece:
 
 - **Teste de triagem** de deficiência de visão de cores vermelho-verde, com placas pseudoisocromáticas geradas pelo próprio app (não usa as placas de Ishihara).
 - **Perfil de visão** informado pela pessoa (tipo e grau indicados pelo médico), com anexo opcional do laudo (JPG, PNG ou PDF).
-- **Correção de cores** (daltonização) baseada em Machado, Oliveira e Fernandes (2009), com intensidade ajustável em tempo real.
+- **Correção de cores** (daltonização) baseada em Machado, Oliveira e Fernandes (2009), com intensidade ajustável em tempo real, comparação com a foto original e compartilhamento da imagem corrigida. Vale para as imagens abertas no app; não altera a tela de outros apps.
 - **Identificação de cores** em fotos: toque em um ponto, ou use o modo "explorar por pontos", e ouça ou copie o nome da cor em português.
 - **Avaliação do app** com o questionário SUS, aberta a qualquer participante, com exportação em CSV e JSON.
 
@@ -41,6 +41,7 @@ npx expo run:android
 | `npm run android`      | Abre no emulador ou aparelho Android           |
 | `npm run ios`          | Abre no simulador iOS                          |
 | `npm test`             | Testes unitários e de componentes (Jest)       |
+| `npm run bench`        | Mede o tempo das funções de cálculo            |
 | `npm run typecheck`    | Verificação de tipos                           |
 | `npm run lint`         | Lint com oxlint                                |
 | `npm run format`       | Formata com Prettier                           |

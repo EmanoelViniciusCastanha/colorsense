@@ -77,11 +77,13 @@ Nessa fórmula, `k` é a intensidade escolhida pela pessoa.
 
 **Execução na GPU.** Por ser linear, `C` vira um `ColorMatrix` 4×5 do Skia, aplicado entre `SRGBToLinearGamma` e `LinearToSRGBGamma`. Assim a operação acontece em espaço linear, como o modelo exige, e a resposta ao controle de intensidade é imediata.
 
-**Escopo.** A correção vale dentro do app (fotos e prévia). Corrigir a tela de outros apps exigiria, no Android, a permissão `SYSTEM_ALERT_WINDOW` e um serviço nativo; no iOS, isso não é permitido. Fica como trabalho futuro.
+**Escopo.** A correção vale dentro do app (fotos e prévia). Corrigir a tela de outros apps não está ao alcance de um app comum: no Android, a permissão `SYSTEM_ALERT_WINDOW` só desenha uma janela por cima das demais e não dá acesso aos pixels que ficam abaixo, e os filtros de cor nativos dependem de uma permissão reservada a apps do sistema; no iOS, não há API para isso. A correção da tela inteira continua a cargo dos filtros nativos.
+
+**Uso.** A correção é ligada quando o perfil é criado, com intensidade de 0,7, e a pessoa pode desligá-la ou ajustá-la na tela inicial. Na foto aberta em "Identificar", o botão "Ver original" alterna entre a imagem original e a corrigida, e "Compartilhar corrigida" gera uma cópia em JPEG com a correção aplicada. A cópia é renderizada fora da tela pelo Skia, com o mesmo filtro, e limitada a 2048 pixels no lado maior, para caber na textura da GPU de aparelhos modestos.
 
 ## 7. Identificação de cor
 
-1. **Média de 5×5 pixels** ao redor do toque, para reduzir o ruído do sensor e da compressão JPEG, ponderada pela transparência.
+1. **Média de um bloco de pixels** ao redor do toque, ponderada pela transparência, para reduzir o ruído do sensor, da compressão JPEG e da textura do objeto. O lado do bloco corresponde a 8 dp da foto exibida, com mínimo de 5 pixels: em uma foto de 4000×3000 mostrada com 360 dp de largura, são 89×89 pixels. Um bloco fixo de 5×5 cobriria menos de meio dp nessa foto.
 2. **Espaço HSV em forma de cone** (`x = s·v·cos h`, `y = s·v·sen h`, `z = 0,5·v`). A mesma superfície sob luz diferente muda principalmente o brilho (`V`); com peso menor no brilho, o nome fica mais estável.
 3. **Acromáticos tratados antes da busca:** saturação abaixo de 0,12 vira branco ou cinza, e brilho abaixo de 0,12 vira preto.
 4. **Tabela de 32 nomes em PT-BR**, testada para que cada cor de referência seja reconhecida como ela mesma.
@@ -130,18 +132,20 @@ Nessa fórmula, `k` é a intensidade escolhida pela pessoa.
 | ---------------------------------------------------------- | ----------------------------------------------------------------------- |
 | `color-conversion`, `deficiency-names`                     | conversões de cor, contraste, nomes de tipo e grau                      |
 | `theme-tokens`                                             | contraste WCAG AA de todos os pares de tokens                           |
-| `daltonize`                                                | tabela de Machado, interpolação, propriedades da correção               |
-| `name-color`, `sampling`                                   | nomeação em PT-BR, enquadramento, bloco 5×5, grade de exploração        |
+| `daltonize`, `export-size`                                 | tabela de Machado, interpolação, propriedades da correção, tamanho da cópia exportada |
+| `name-color`, `sampling`                                   | nomeação em PT-BR, enquadramento, bloco de amostra, grade de exploração |
 | `generate-plate`, `score-screening`, `use-screening-store` | gamut, isoluminância, invisibilidade para dicromatas, pontuação, sessão |
-| `score-sus`, `evaluation-service`                          | pontuação SUS, schemas Zod, persistência, CSV e JSON                    |
+| `score-sus`, `evaluation-service`, `export-file-service`   | pontuação SUS, schemas Zod, persistência, CSV e JSON, gravação antes do compartilhamento |
 | `profile-service`                                          | gravação e leitura do perfil no SQLite, restrições, migrações           |
 | `components`                                               | papéis e estados de acessibilidade dos componentes                      |
 
 Comandos: `npm test`, `npm run typecheck`, `npm run lint` (oxlint), `npm run format:check` (Prettier).
 
+`npm run bench` mede o tempo das funções de cálculo (matrizes, correção de pixel na CPU, nomeação e geração das placas) e imprime a mediana de cinco repetições. Serve para comparar o custo relativo das operações; o tempo no aparelho precisa ser medido no aparelho.
+
 ## 12. Trabalhos futuros
 
-- Sobreposição de correção em todo o sistema Android (`SYSTEM_ALERT_WINDOW` e serviço nativo).
+- Integração com os filtros de cor nativos do sistema, que são a única forma de corrigir a tela inteira.
 - Correção ao vivo sobre a câmera (Skia com `react-native-vision-camera` e _frame processors_).
 - Validação das placas com participantes e comparação com o teste de Ishihara aplicado por profissional.
 - Calibração de cor por cartão de referência na foto.
