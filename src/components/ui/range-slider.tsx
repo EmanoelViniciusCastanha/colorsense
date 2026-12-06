@@ -6,6 +6,10 @@ import { SliderTrack } from '@/components/ui/slider-track'
 type Props = {
   readonly label: string
   readonly value: number
+  readonly min: number
+  readonly max: number
+  readonly step: number
+  readonly formatValue: (value: number) => string
   readonly onChange: (value: number) => void
   readonly onCommit?: (value: number) => void
   readonly minLabel: string
@@ -18,6 +22,10 @@ type Props = {
 export function RangeSlider({
   label,
   value,
+  min,
+  max,
+  step,
+  formatValue,
   onChange,
   onCommit,
   minLabel,
@@ -26,7 +34,7 @@ export function RangeSlider({
   disabledHint,
   testID,
 }: Props) {
-  const percent = Math.round(value * 100)
+  const valueText = formatValue(value)
   return (
     <View style={styles.container}>
       <View style={styles.header} accessible={false}>
@@ -34,21 +42,21 @@ export function RangeSlider({
           {label}
         </AppText>
         <AppText variant="title2" tone={disabled ? 'text2' : 'text'}>
-          {`${percent}%`}
+          {valueText}
         </AppText>
       </View>
       <SliderTrack
         testID={testID}
         value={value}
-        min={0}
-        max={1}
-        step={0.1}
-        ticks={11}
+        min={min}
+        max={max}
+        step={step}
+        ticks={Math.round((max - min) / step) + 1}
         onChange={onChange}
         onCommit={onCommit}
         disabled={disabled}
         accessibilityLabel={label}
-        accessibilityValueText={`${percent}%`}
+        accessibilityValueText={valueText}
         accessibilityHint={disabled ? disabledHint : 'Deslize para cima ou para baixo para ajustar'}
       />
       <View style={styles.header} accessible={false}>

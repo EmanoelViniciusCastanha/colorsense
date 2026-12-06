@@ -2,8 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native'
 
 import { Button } from '@/components/ui/button'
 import { ChoiceCard } from '@/components/ui/choice-card'
-import { ColorChip } from '@/components/ui/color-chip'
-import { CorrectionToggle } from '@/components/ui/correction-toggle'
+import { FeatureToggle } from '@/components/ui/feature-toggle'
 import { RangeSlider } from '@/components/ui/range-slider'
 import { snapToStep } from '@/components/ui/slider-track'
 
@@ -12,8 +11,8 @@ describe('componentes acessíveis', () => {
     const onPress = jest.fn()
     await render(
       <ChoiceCard
-        title="Deuteranopia / Deuteranomalia"
-        description="Menor percepção do verde."
+        title="Deuteranomalia (vermelho-verde)"
+        description="Para quem percebe menos o verde."
         selected
         onPress={onPress}
       />,
@@ -25,9 +24,11 @@ describe('componentes acessíveis', () => {
     expect(onPress).toHaveBeenCalledTimes(1)
   })
 
-  it('CorrectionToggle é um switch com a palavra do estado', async () => {
+  it('FeatureToggle é um switch com a palavra do estado', async () => {
     const onValueChange = jest.fn()
-    await render(<CorrectionToggle value={false} onValueChange={onValueChange} />)
+    await render(
+      <FeatureToggle label="Correção de cores" value={false} onValueChange={onValueChange} />,
+    )
     const toggle = screen.getByRole('switch', { name: 'Correção de cores' })
     expect(toggle).not.toBeChecked()
     expect(screen.getByText('Desligada')).toBeTruthy()
@@ -37,8 +38,8 @@ describe('componentes acessíveis', () => {
 
   it('Button desabilitado não dispara e anuncia o estado', async () => {
     const onPress = jest.fn()
-    await render(<Button label="Salvar perfil" onPress={onPress} disabled />)
-    const button = screen.getByRole('button', { name: 'Salvar perfil' })
+    await render(<Button label="Iniciar teste" onPress={onPress} disabled />)
+    const button = screen.getByRole('button', { name: 'Iniciar teste' })
     expect(button).toBeDisabled()
     await fireEvent.press(button)
     expect(onPress).not.toHaveBeenCalled()
@@ -49,16 +50,20 @@ describe('componentes acessíveis', () => {
     await render(
       <RangeSlider
         label="Intensidade"
-        value={0.7}
+        value={7}
+        min={1}
+        max={10}
+        step={1}
+        formatValue={(value) => `${value} de 10`}
         onChange={onChange}
         minLabel="Suave"
         maxLabel="Máxima"
       />,
     )
     const slider = screen.getByRole('adjustable', { name: 'Intensidade' })
-    expect(slider).toHaveAccessibilityValue({ text: '70%' })
+    expect(slider).toHaveAccessibilityValue({ text: '7 de 10' })
     await fireEvent(slider, 'accessibilityAction', { nativeEvent: { actionName: 'increment' } })
-    expect(onChange).toHaveBeenCalledWith(0.8)
+    expect(onChange).toHaveBeenCalledWith(8)
   })
 
   it('RangeSlider desabilitado não responde à intensidade', async () => {
@@ -66,7 +71,11 @@ describe('componentes acessíveis', () => {
     await render(
       <RangeSlider
         label="Intensidade"
-        value={0.7}
+        value={7}
+        min={1}
+        max={10}
+        step={1}
+        formatValue={(value) => `${value} de 10`}
         onChange={onChange}
         minLabel="Suave"
         maxLabel="Máxima"
@@ -78,19 +87,6 @@ describe('componentes acessíveis', () => {
     await fireEvent(slider, 'accessibilityAction', { nativeEvent: { actionName: 'increment' } })
     expect(onChange).not.toHaveBeenCalled()
     expect(screen.getByText('Ligue a correção para ajustar a intensidade.')).toBeTruthy()
-  })
-
-  it('ColorChip mostra nome, descrição e códigos', async () => {
-    await render(
-      <ColorChip
-        name="Vermelho"
-        description="Vermelho escuro, tom quente"
-        hex="#B5332A"
-        rgb={{ r: 181, g: 51, b: 42 }}
-      />,
-    )
-    expect(screen.getByText('Vermelho')).toBeTruthy()
-    expect(screen.getByText('HEX #B5332A  |  RGB 181 51 42')).toBeTruthy()
   })
 
   it('o passo do controle deslizante é arredondado e limitado', () => {

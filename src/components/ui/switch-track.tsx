@@ -1,8 +1,7 @@
 import { Check, Minus } from 'lucide-react-native'
-import { Pressable, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { useTheme } from '@/hooks/use-theme'
-import { border, space, touchTarget } from '@/shared/constants/theme-tokens'
-import { AppText } from '@/components/ui/app-text'
+import { border } from '@/shared/constants/theme-tokens'
 
 type TrackProps = {
   readonly value: boolean
@@ -53,38 +52,6 @@ export function SwitchTrack({ value, scale = 1 }: TrackProps) {
   )
 }
 
-type Props = {
-  readonly label: string
-  readonly value: boolean
-  readonly onValueChange: (value: boolean) => void
-  readonly description?: string
-  readonly testID?: string
-}
-
-export function SwitchRow({ label, value, onValueChange, description, testID }: Props) {
-  return (
-    <Pressable
-      testID={testID}
-      onPress={() => onValueChange(!value)}
-      accessibilityRole="switch"
-      accessibilityLabel={label}
-      accessibilityHint={description}
-      accessibilityState={{ checked: value }}
-      accessibilityValue={{ text: value ? 'Ligado' : 'Desligado' }}
-      style={styles.row}
-    >
-      <View style={styles.texts}>
-        <AppText variant="body">{label}</AppText>
-        <AppText variant="meta" tone="text2">
-          {value ? 'Ligado' : 'Desligado'}
-          {description ? ` · ${description}` : ''}
-        </AppText>
-      </View>
-      <SwitchTrack value={value} />
-    </Pressable>
-  )
-}
-
 const styles = StyleSheet.create({
   track: {
     borderWidth: border.control,
@@ -94,15 +61,5 @@ const styles = StyleSheet.create({
     borderWidth: border.control,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.lg,
-    minHeight: touchTarget,
-    paddingVertical: space.sm,
-  },
-  texts: {
-    flex: 1,
   },
 })
