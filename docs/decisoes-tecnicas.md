@@ -95,21 +95,31 @@ Se houver evidência vermelho-verde, o tipo sugerido é protan ou deutan, o que 
 | `accessibility_display_daltonizer`                  | 11 protanomalia, 12 deuteranomalia, 13 tritanomalia      |
 | `accessibility_display_daltonizer_saturation_level` | intensidade de 1 a 10, padrão 7 (Android 15 ou superior) |
 
-A tela Correção tem o interruptor, a escolha do tipo, o controle de intensidade e a sugestão da última triagem. O resultado da triagem tem o botão "Ligar a correção", que grava o tipo sugerido e liga a correção num toque.
+A tela Correção funciona em dois modos:
 
-**Liberação.** Gravar essas configurações exige `WRITE_SECURE_SETTINGS`, que não é destinada a apps de terceiros. Ela é concedida uma única vez pelo computador, com `adb shell pm grant br.edu.unespar.colorsense android.permission.WRITE_SECURE_SETTINGS`, e vale até o app ser desinstalado. Sem a liberação, a tela mostra o comando e o botão que abre a tela de correção de cor do sistema.
+- **Modo guiado**, o padrão, que funciona em qualquer Android 5.0 ou superior sem nenhuma liberação. A tela mostra o estado da correção no sistema, compara o tipo ligado com o sugerido pela triagem, dá o passo a passo e abre direto a tela de correção de cor do sistema, onde a pessoa liga a correção e escolhe o tipo.
+- **Controle automático**, depois da liberação. A tela tem o interruptor, a escolha do tipo e o controle de intensidade, e o resultado da triagem tem o botão "Ligar a correção", que grava o tipo sugerido e liga a correção num toque.
+
+**Liberação.** Gravar essas configurações exige `WRITE_SECURE_SETTINGS`, de nível de proteção `signature|privileged|development`: o Android não a oferece a apps comuns por pedido na tela, e não há API pública nem serviço de acessibilidade que ligue a correção. Por isso o modo guiado é o padrão. A permissão de desenvolvimento pode ser concedida pelo shell do sistema, uma única vez, e vale até o app ser desinstalado, inclusive depois de reiniciar. O app oferece dois caminhos:
+
+1. **Pelo próprio celular, com o Shizuku** (Android 11 ou superior). O Shizuku é um app gratuito que inicia, pela depuração sem fio do Android, um processo com os privilégios do shell. O ColorSense pede acesso ao Shizuku e roda `pm grant` por ele. Depois disso o Shizuku pode ser fechado ou desinstalado. A tela acompanha cada etapa: instalar, iniciar o serviço, autorizar e liberar.
+2. **Pelo computador**, com `adb shell pm grant br.edu.unespar.colorsense android.permission.WRITE_SECURE_SETTINGS`, que serve para qualquer versão.
+
+**Alternativas descartadas.** Implementar o pareamento da depuração sem fio dentro do próprio app daria o mesmo resultado sem um segundo app, mas exigiria reimplementar o protocolo do adb com TLS. Automatizar os toques na tela de configurações com um serviço de acessibilidade dependeria do texto e da posição dos botões de cada fabricante e de cada versão.
 
 **Intensidade.** O ajuste de intensidade foi incluído no Android 15 e depende de uma flag do sistema (`enable_color_correction_saturation`). O app mostra o controle a partir do Android 15; em aparelhos sem a flag, o valor é gravado mas não muda a tela. Em versões anteriores, a tela explica que a intensidade é fixa.
 
-**Limitações.** A liberação depende de um computador, o que serve a um protótipo e a uma demonstração, mas não a uma distribuição em loja. As chaves são internas do Android e podem mudar, e alguns fabricantes trocam a correção do Android por uma própria, que essas chaves não controlam. O ColorSense escolhe o tipo e a intensidade, mas não altera o cálculo da correção.
+**Leitura do estado.** No emulador com Android 16 (API 37), o app lê se a correção está ligada e o tipo mesmo sem a liberação, o que permite ao modo guiado conferir o resultado. A intensidade, porém, não pode ser lida por apps, nem com a liberação: o Android só deixa apps lerem as chaves ocultas marcadas como legíveis, e a de intensidade, criada depois dessa regra, não está entre elas. Por isso o módulo guarda a última intensidade gravada pelo próprio app e a tela avisa que o valor mostrado é esse; a notificação só mostra a intensidade quando consegue lê-la do sistema. Toda leitura protegida captura a `SecurityException` e devolve "desconhecido", para que o app não feche em versões que bloqueiem outras chaves.
+
+**Limitações.** O controle automático depende das opções do desenvolvedor, pelo Shizuku ou pelo computador; sem elas, a pessoa liga a correção na tela do sistema, guiada pelo app. As chaves são internas do Android e podem mudar, e alguns fabricantes trocam a correção do Android por uma própria, que essas chaves não controlam. O ColorSense escolhe o tipo e a intensidade, mas não altera o cálculo da correção.
 
 ## 7. Notificação fixa
 
-**Funcionamento.** Quando a correção é ligada pelo app, o `CorrectionStatusService` entra em primeiro plano (tipo `specialUse`) e mostra uma notificação fixa de baixa prioridade com o tipo, a intensidade e o botão "Desligar correção". O serviço registra um `ContentObserver` nas três chaves: se o tipo ou a intensidade mudam, a notificação é atualizada; se a correção é desligada, pelo app, pela notificação ou pelas configurações, o serviço se encerra e a notificação some.
+**Funcionamento.** Quando a correção está ligada, seja pelo app, seja pela tela do sistema no modo guiado, o `CorrectionStatusService` entra em primeiro plano (tipo `specialUse`) e mostra uma notificação fixa de baixa prioridade com o tipo, a intensidade e o botão "Desligar correção". O serviço registra um `ContentObserver` nas três chaves: se o tipo ou a intensidade mudam, a notificação é atualizada; se a correção é desligada, pelo app, pela notificação ou pelas configurações, o serviço se encerra e a notificação some.
 
-**Desligar pela notificação.** O botão envia um broadcast explícito ao `TurnOffReceiver`, que grava `enabled = 0`. Um broadcast funciona mesmo que o processo do app tenha sido encerrado, ao contrário de iniciar um serviço a partir de segundo plano, que o Android 12 restringe.
+**Desligar pela notificação.** Com a liberação, o botão "Desligar correção" envia um broadcast explícito ao `TurnOffReceiver`, que grava `enabled = 0`. Um broadcast funciona mesmo que o processo do app tenha sido encerrado, ao contrário de iniciar um serviço a partir de segundo plano, que o Android 12 restringe. No modo guiado, o app não pode gravar a configuração, e o botão vira "Desligar nas configurações", que abre a tela de correção de cor do sistema.
 
-**Reinício.** A correção do Android continua ligada depois de reiniciar o aparelho, mas o serviço não. O `BootReceiver` recebe `BOOT_COMPLETED` e `MY_PACKAGE_REPLACED` e, se a correção estiver ligada e a liberação concedida, mostra a notificação de novo. O app também sincroniza a notificação sempre que é aberto.
+**Reinício.** A correção do Android continua ligada depois de reiniciar o aparelho, mas o serviço não. O `BootReceiver` recebe `BOOT_COMPLETED` e `MY_PACKAGE_REPLACED` e, se a correção estiver ligada, mostra a notificação de novo. O app também sincroniza a notificação sempre que é aberto.
 
 **Alternativa descartada.** Uma notificação comum, sem serviço, ficaria desatualizada quando a pessoa mudasse a correção pelas configurações ou pelo atalho rápido do sistema. O serviço só existe enquanto a correção está ligada e não faz nada além de observar três chaves.
 
@@ -133,11 +143,12 @@ O pacote final não pede permissão de acesso à internet: o plugin `plugins/wit
 | `generate-plate`      | as cinco placas geradas: mesma placa a cada geração, pontos suficientes em cada figura, cores no gamut sRGB, mesma luminância e cada figura sumindo só na simulação do próprio tipo          |
 | `use-screening-store` | registro da resposta de cada placa, avanço e limite na última placa                                                                                                                          |
 | `color-correction`    | tipos e valores do Android, intensidade de 1 a 10, tipo ligado a partir da sugestão e comando de liberação                                                                                   |
+| `correction-setup`    | estado do sistema comparado ao tipo sugerido, passo a passo do modo guiado, etapas da liberação pelo Shizuku por versão do Android e mensagem de cada resultado                              |
 | `color-conversion`    | conversões entre formatos e espaços de cor e razão de contraste                                                                                                                              |
 | `theme-tokens`        | contraste WCAG AA dos pares de cores dos temas claro e escuro                                                                                                                                |
 | `components`          | rótulos, estados e respostas ao toque dos componentes de interface                                                                                                                           |
 
-São 97 testes em 7 arquivos. O módulo em Kotlin depende do sistema e é verificado pelos testes funcionais no emulador.
+São 102 testes em 8 arquivos. O módulo em Kotlin depende do sistema e é verificado pelos testes funcionais no emulador.
 
 Comandos: `npm test`, `npm run typecheck`, `npm run lint` (oxlint) e `npm run format:check` (Prettier), ou `npm run check` para todos.
 
@@ -147,13 +158,14 @@ Comandos: `npm test`, `npm run typecheck`, `npm run lint` (oxlint) e `npm run fo
 - Comparação do tipo sugerido com o diagnóstico de um oftalmologista, para calibrar a regra de sugestão.
 - Testes em aparelhos físicos de diferentes fabricantes e versões do Android, em especial os que trocam a correção do sistema por uma própria.
 - Confirmação dos direitos das placas no Brasil ou troca das placas originais por placas geradas validadas.
-- Uma forma de liberação sem computador, como a depuração sem fio do Android 11 ou superior.
+- Pareamento da depuração sem fio dentro do próprio app, para dispensar o Shizuku.
 
 ## Referências
 
 - BRASIL. Lei nº 13.709, de 14 de agosto de 2018. Lei Geral de Proteção de Dados Pessoais (LGPD).
 - GOOGLE. _Settings.Secure_; _Foreground service types_; _Restrictions on starting a foreground service from the background_. Android Developers, 2026.
 - ISHIHARA, S. _The series of plates designed as a test for colour deficiency: 38 plates edition_. Tokyo: Kanehara Trading, [s.d.].
+- RIKKA APPS. _Shizuku_ e _Shizuku-API_. GitHub, 2026.
 - MACHADO, G. M.; OLIVEIRA, M. M.; FERNANDES, L. A. F. A Physiologically-based Model for Simulation of Color Vision Deficiency. _IEEE Transactions on Visualization and Computer Graphics_, v. 15, n. 6, p. 1291–1298, 2009.
 - W3C. _Web Content Accessibility Guidelines (WCAG) 2.1_, 2018.
 - WIKIMEDIA COMMONS. _Category: Ishihara plates_, 2026.

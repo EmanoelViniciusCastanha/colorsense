@@ -5,14 +5,14 @@ Aplicativo Android para triagem de daltonismo e controle da correção de cores 
 O ColorSense **não faz diagnóstico médico**. Ele oferece:
 
 - **Teste de triagem** com nove placas: quatro placas originais do teste de Ishihara (nº 1, 9, 11 e 19), obtidas no Wikimedia Commons em arquivos marcados como domínio público, e cinco placas geradas pelo próprio app, uma para cada tipo de daltonismo (protan, deutan e duas tritan) e uma de classificação protan/deutan. O resultado é "sem sinais", "leitura diferente da esperada" ou "inconclusivo". Quando há leituras diferentes, o app **sugere** o tipo (protanomalia, deuteranomalia, tritanomalia ou vermelho-verde sem tipo definido) e sempre orienta a procurar um oftalmologista para confirmar.
-- **Correção de cores do Android**, a de acessibilidade do próprio sistema, aplicada na composição da tela de todos os apps, **sem sobreposição**. O ColorSense liga e desliga a correção e escolhe o tipo e a intensidade (a intensidade existe a partir do Android 15). O resultado da triagem liga a correção no tipo sugerido com um toque.
-- **Notificação fixa** enquanto a correção está ligada, com o tipo, a intensidade e o botão "Desligar correção". Ela acompanha mudanças feitas nas configurações do sistema e volta depois de reiniciar o aparelho.
+- **Correção de cores do Android**, a de acessibilidade do próprio sistema, aplicada na composição da tela de todos os apps, **sem sobreposição**. Funciona em qualquer Android no **modo guiado**: o app mostra o tipo a escolher, abre a tela do sistema e confere o resultado. Com uma liberação feita uma única vez, **pelo próprio celular (Shizuku)** ou pelo computador, o ColorSense passa a ligar e desligar a correção e a escolher o tipo e a intensidade sozinho (a intensidade existe a partir do Android 15), e o resultado da triagem liga a correção no tipo sugerido com um toque.
+- **Notificação fixa** enquanto a correção está ligada, com o tipo, a intensidade e o botão para desligar (direto, com a liberação, ou pela tela do sistema, no modo guiado). Ela acompanha mudanças feitas nas configurações do sistema e volta depois de reiniciar o aparelho.
 
 Todos os dados ficam **somente no aparelho**: não há servidor, conta nem acesso à internet. O app guarda apenas o tema e o resultado da última triagem, com o tipo sugerido.
 
 ## Stack
 
-Expo SDK 58 · React Native 0.88 · TypeScript (strict) · Kotlin com Expo Modules API · React Navigation 7 ·
+Expo SDK 58 · React Native 0.88 · TypeScript (strict) · Kotlin com Expo Modules API · Shizuku API 13 · React Navigation 7 ·
 Zustand + AsyncStorage · React Hook Form · Zod · react-native-svg · lucide-react-native ·
 Jest + React Native Testing Library · oxlint · Prettier
 
@@ -43,15 +43,18 @@ Para gerar e instalar o pacote final, sem servidor de desenvolvimento:
 npm run android:release
 ```
 
-### Liberar a correção de cores
+### Liberar o controle automático (opcional)
 
-O Android só deixa o app ligar a correção de cores e gravar o tipo e a intensidade com a permissão `WRITE_SECURE_SETTINGS`, que não é concedida a apps comuns. Com o aparelho ligado ao computador, rode uma única vez:
+Sem nenhuma liberação, o app funciona no modo guiado. Para o app ligar a correção e gravar o tipo e a intensidade sozinho, o Android exige a permissão `WRITE_SECURE_SETTINGS`, que não é concedida a apps comuns por pedido na tela. Há dois caminhos, feitos uma única vez:
+
+1. **Pelo celular (Android 11 ou superior):** na aba Correção, siga as etapas de "Controle automático": instale o [Shizuku](https://shizuku.rikka.app/), inicie o serviço pela depuração sem fio, toque em "Liberar o controle automático" e permita o acesso. Depois o Shizuku pode ser fechado.
+2. **Pelo computador**, com o aparelho ligado por cabo e a depuração USB ativa:
 
 ```bash
 adb shell pm grant br.edu.unespar.colorsense android.permission.WRITE_SECURE_SETTINGS
 ```
 
-Sem essa liberação, a tela de correção mostra o comando e o botão "Abrir a correção de cores do Android". A liberação continua valendo depois de reiniciar o aparelho e se perde só ao desinstalar o app.
+A liberação continua valendo depois de reiniciar o aparelho e se perde só ao desinstalar o app.
 
 ## Scripts
 
@@ -82,7 +85,7 @@ src/
     onboarding/               boas-vindas
     home/                     tela inicial
     screening/                teste de triagem: placas, pontuação, tipo sugerido e sessão
-    correction/               correção de cores do Android: tipo, intensidade e liberação
+    correction/               correção de cores do Android: modo guiado, controle automático e liberação
     preferences/              tema, última triagem e ajustes
   hooks/                      use-theme, use-finish-onboarding, use-refresh-on-resume
   providers/                  app-providers, theme-provider
@@ -117,19 +120,20 @@ Cada feature segue `src/features/<feature>/{components,constants,functions,hooks
 
 - `DaltonizerSettings` lê e grava nas configurações seguras `accessibility_display_daltonizer_enabled` (ligada), `accessibility_display_daltonizer` (11 = protanomalia, 12 = deuteranomalia, 13 = tritanomalia) e `accessibility_display_daltonizer_saturation_level` (intensidade de 1 a 10, Android 15 ou superior). Essas chaves são internas do Android e podem mudar em versões futuras.
 - `ColorCorrectionModule` expõe essas funções ao TypeScript e abre a tela de correção de cor do sistema.
+- `ShizukuGrant` confere se o Shizuku está instalado, ativo e autorizado e roda `pm grant` pelo processo do Shizuku para conceder `WRITE_SECURE_SETTINGS` ao próprio app.
 - `CorrectionStatusService` é um serviço em primeiro plano (tipo `specialUse`) que só existe enquanto a correção está ligada. Ele observa as três chaves, atualiza a notificação fixa e se encerra quando a correção é desligada, pelo app, pela notificação ou pelas configurações.
-- `TurnOffReceiver` recebe o toque em "Desligar correção"; `BootReceiver` traz a notificação de volta depois de reiniciar o aparelho ou atualizar o app.
+- `TurnOffReceiver` recebe o toque em "Desligar correção" (no modo guiado, o botão abre a tela do sistema); `BootReceiver` traz a notificação de volta depois de reiniciar o aparelho ou atualizar o app.
 
 ## Permissões
 
-| Permissão                                              | Motivo                                                                                           |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
-| `WRITE_SECURE_SETTINGS`                                | Ligar a correção de cores e escolher o tipo e a intensidade; só tem efeito se concedida pelo adb |
-| `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE` | Manter a notificação fixa enquanto a correção está ligada                                        |
-| `POST_NOTIFICATIONS`                                   | Mostrar a notificação fixa com o botão de desligar                                               |
-| `RECEIVE_BOOT_COMPLETED`                               | Mostrar a notificação de novo depois de reiniciar o aparelho                                     |
+| Permissão                                              | Motivo                                                                                                           |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| `WRITE_SECURE_SETTINGS`                                | Ligar a correção de cores e escolher o tipo e a intensidade; só tem efeito se concedida pelo Shizuku ou pelo adb |
+| `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE` | Manter a notificação fixa enquanto a correção está ligada                                                        |
+| `POST_NOTIFICATIONS`                                   | Mostrar a notificação fixa com o botão de desligar                                                               |
+| `RECEIVE_BOOT_COMPLETED`                               | Mostrar a notificação de novo depois de reiniciar o aparelho                                                     |
 
-Nenhuma delas dá acesso ao conteúdo de outros aplicativos. O app não pede mais a permissão de sobrepor a outros apps.
+Nenhuma delas dá acesso ao conteúdo de outros aplicativos. O app não pede mais a permissão de sobrepor a outros apps. O manifesto também declara o `ShizukuProvider`, protegido por `INTERACT_ACROSS_USERS_FULL`, por onde o Shizuku entrega o acesso, e a consulta ao pacote do Shizuku, para saber se ele está instalado.
 
 ## UI
 
