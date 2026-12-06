@@ -5,7 +5,7 @@ export const welcomeSwatches = [
 ] as const
 
 export const welcomeSteps = [
-  'Informe o tipo de daltonismo indicado pelo seu médico, ou faça o teste de triagem.',
-  'Ligue a correção de cores e ajuste a intensidade.',
-  'Toque em uma foto para ver o nome da cor.',
+  'Faça o teste de triagem com nove placas e veja qual tipo de daltonismo ele sugere.',
+  'Ligue a correção de cores do próprio Android no tipo sugerido, sem nada por cima da tela.',
+  'Ajuste o tipo e a intensidade pelo app e desligue pela notificação quando quiser.',
 ] as const

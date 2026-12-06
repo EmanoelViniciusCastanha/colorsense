@@ -1,4 +1,4 @@
-import { ArrowRight, Eye } from 'lucide-react-native'
+import { Eye } from 'lucide-react-native'
 import { StyleSheet, View } from 'react-native'
 
 import { AppLogo } from '@/components/layout/app-logo'
@@ -53,7 +53,7 @@ export function WelcomePage({ navigation }: RootScreenProps<'welcome'>) {
         ))}
       </View>
       <AppText variant="title1" accessibilityRole="header">
-        Saiba o nome de cada cor, quando precisar.
+        Triagem de daltonismo e correção de cores para o seu Android.
       </AppText>
       <View>
         {welcomeSteps.map((step, index) => (
@@ -72,24 +72,18 @@ export function WelcomePage({ navigation }: RootScreenProps<'welcome'>) {
         ))}
       </View>
       <Notice kind="warning">
-        o ColorSense não faz diagnóstico e não substitui avaliação médica.
+        o ColorSense não faz diagnóstico. A triagem não substitui a avaliação de um oftalmologista.
       </Notice>
       <View style={styles.actions}>
         <Button
-          label="Começar"
-          trailingIcon={ArrowRight}
-          onPress={() => navigation.navigate(appRoutes.profileForm)}
-          accessibilityHint="Cria o seu perfil de visão"
-        />
-        <Button
-          variant="secondary"
           label="Fazer o teste de triagem"
           icon={Eye}
           onPress={() => navigation.navigate(appRoutes.screeningIntro)}
-          accessibilityHint="Teste rápido para quem não sabe se tem daltonismo"
+          accessibilityHint="Teste rápido, com nove placas"
+          testID="welcome-screening"
         />
         <TextLink
-          label="Explorar sem perfil"
+          label="Começar sem o teste"
           align="center"
           onPress={() => finishOnboarding(appRoutes.home)}
         />

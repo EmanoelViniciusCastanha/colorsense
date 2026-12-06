@@ -1,5 +1,5 @@
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs'
-import { Crosshair, House, User, type LucideIcon } from 'lucide-react-native'
+import { House, Settings, SlidersHorizontal, type LucideIcon } from 'lucide-react-native'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTheme } from '@/hooks/use-theme'
@@ -8,14 +8,14 @@ import { AppText } from '@/components/ui/app-text'
 
 const tabIcons: Record<string, LucideIcon> = {
   home: House,
-  identify: Crosshair,
-  profile: User,
+  correction: SlidersHorizontal,
+  settings: Settings,
 }
 
 const tabLabels: Record<string, string> = {
   home: 'Início',
-  identify: 'Identificar',
-  profile: 'Perfil',
+  correction: 'Correção',
+  settings: 'Ajustes',
 }
 
 export function TabBar({ state, navigation }: BottomTabBarProps) {
@@ -65,7 +65,7 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
               />
               <Icon
                 color={focused ? colors.text : colors.text2}
-                fill={focused && route.name !== 'identify' ? colors.text : 'none'}
+                fill={focused && route.name === 'home' ? colors.text : 'none'}
                 size={24}
                 strokeWidth={focused ? 2.5 : 2}
                 accessible={false}

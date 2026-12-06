@@ -1,5 +1,5 @@
 export const appInfo = {
   name: 'ColorSense',
-  description: 'Identificação e correção de cores para pessoas com daltonismo.',
-  databaseName: 'colorsense.db',
+  description: 'Triagem de daltonismo e controle da correção de cores do Android.',
+  packageName: 'br.edu.unespar.colorsense',
 } as const

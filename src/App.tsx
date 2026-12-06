@@ -9,13 +9,10 @@ import { useEffect, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
 import { AppText } from '@/components/ui/app-text'
+import { useLastScreeningStore } from '@/features/preferences/stores/use-last-screening-store'
 import { usePreferencesStore } from '@/features/preferences/stores/use-preferences-store'
 import { useThemeStore } from '@/features/preferences/stores/use-theme-store'
-import { profileQueryOptions } from '@/features/profile/hooks/use-profile-query'
 import { useTheme } from '@/hooks/use-theme'
-import { databaseClient } from '@/lib/database/database-client'
-import { openExpoDatabase } from '@/lib/database/expo-sql-database'
-import { queryClient } from '@/lib/providers/query-client'
 import { AppProviders } from '@/providers/app-providers'
 import { AppRouter } from '@/router'
 import { space } from '@/shared/constants/theme-tokens'
@@ -25,10 +22,9 @@ type BootStatus = 'loading' | 'ready' | 'failed'
 const bootstrap = async () => {
   await Promise.all([
     useThemeStore.persist.rehydrate(),
+    useLastScreeningStore.persist.rehydrate(),
     usePreferencesStore.persist.rehydrate(),
-    openExpoDatabase().then((database) => databaseClient.connect(database)),
   ])
-  await queryClient.prefetchQuery(profileQueryOptions())
 }
 
 function BootFailure() {
@@ -37,7 +33,7 @@ function BootFailure() {
     <View style={[styles.failure, { backgroundColor: colors.bg }]} accessibilityRole="alert">
       <AppText variant="title2">Não foi possível iniciar o ColorSense</AppText>
       <AppText variant="body" tone="text2">
-        O armazenamento local não pôde ser aberto. Feche e abra o app novamente.
+        Os dados guardados no aparelho não puderam ser lidos. Feche e abra o app novamente.
       </AppText>
     </View>
   )

@@ -3,25 +3,19 @@ import type { CompositeScreenProps, NavigatorScreenParams } from '@react-navigat
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 
 import type { ScreeningScore } from '@/features/screening/types/screening-score'
-import type { DeficiencyType } from '@/shared/constants/deficiency-types'
 
 export type TabParamList = {
   home: undefined
-  identify: undefined
-  profile: undefined
+  correction: undefined
+  settings: undefined
 }
 
 export type RootStackParamList = {
   welcome: undefined
   main: NavigatorScreenParams<TabParamList> | undefined
-  'profile-form': { suggestedType?: DeficiencyType; fromScreening?: boolean } | undefined
   'screening-intro': undefined
   'screening-test': undefined
   'screening-result': { score: ScreeningScore }
-  'correction-preview': undefined
-  evaluation: undefined
-  'evaluation-done': { score: number }
-  'evaluation-results': undefined
 }
 
 export type RootScreenProps<RouteName extends keyof RootStackParamList> = NativeStackScreenProps<
