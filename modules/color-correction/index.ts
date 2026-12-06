@@ -1,2 +1,7 @@
 export { ColorCorrectionModule } from './src/ColorCorrectionModule'
-export type { ColorCorrectionNativeModule, DaltonizerState } from './src/ColorCorrection.types'
+export type {
+  ColorCorrectionNativeModule,
+  DaltonizerState,
+  ShizukuGrantResult,
+  ShizukuStatus,
+} from './src/ColorCorrection.types'

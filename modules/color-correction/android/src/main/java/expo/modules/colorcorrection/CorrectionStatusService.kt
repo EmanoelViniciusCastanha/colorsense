@@ -33,7 +33,7 @@ class CorrectionStatusService : Service() {
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
     val state = DaltonizerSettings.read(this)
     startInForeground(buildNotification(state))
-    if (!state.enabled) stopSelf()
+    if (state.enabled != true) stopSelf()
     return START_STICKY
   }
 
@@ -44,7 +44,7 @@ class CorrectionStatusService : Service() {
 
   private fun refresh() {
     val state = DaltonizerSettings.read(this)
-    if (!state.enabled) {
+    if (state.enabled != true) {
       stopSelf()
       return
     }
@@ -60,19 +60,8 @@ class CorrectionStatusService : Service() {
   }
 
   private fun buildNotification(state: DaltonizerState): Notification {
-    val turnOff = PendingIntent.getBroadcast(
-      this,
-      0,
-      Intent(this, TurnOffReceiver::class.java),
-      PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-    )
     val open = packageManager.getLaunchIntentForPackage(packageName)?.let { launch ->
-      PendingIntent.getActivity(
-        this,
-        1,
-        launch,
-        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-      )
+      PendingIntent.getActivity(this, 1, launch, PENDING_FLAGS)
     }
 
     val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -93,7 +82,6 @@ class CorrectionStatusService : Service() {
       builder.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
     }
 
-    val action = Notification.Action.Builder(null, "Desligar correção", turnOff).build()
     return builder
       .setSmallIcon(R.drawable.colorsense_correction_notification)
       .setContentTitle("Correção de cores ligada")
@@ -101,24 +89,45 @@ class CorrectionStatusService : Service() {
       .setCategory(Notification.CATEGORY_STATUS)
       .setOngoing(true)
       .setContentIntent(open)
-      .addAction(action)
+      .addAction(turnOffAction())
       .build()
+  }
+
+  private fun turnOffAction(): Notification.Action {
+    if (DaltonizerSettings.canWrite(this)) {
+      val turnOff = PendingIntent.getBroadcast(
+        this,
+        0,
+        Intent(this, TurnOffReceiver::class.java),
+        PENDING_FLAGS,
+      )
+      return Notification.Action.Builder(null, "Desligar correção", turnOff).build()
+    }
+    val settings = PendingIntent.getActivity(
+      this,
+      2,
+      SystemScreens.colorCorrectionIntent(this),
+      PENDING_FLAGS,
+    )
+    return Notification.Action.Builder(null, "Desligar nas configurações", settings).build()
   }
 
   private fun describe(state: DaltonizerState): String {
     val mode = DaltonizerSettings.modeName(state.mode)
-    if (!DaltonizerSettings.isLevelSupported) return mode
-    return "$mode · intensidade ${state.level} de ${DaltonizerSettings.MAX_LEVEL}"
+    val level = state.level
+    if (!DaltonizerSettings.isLevelSupported || level == null || !state.levelFromSystem) return mode
+    return "$mode · intensidade $level de ${DaltonizerSettings.MAX_LEVEL}"
   }
 
   companion object {
     private const val CHANNEL_ID = "colorsense_correction"
     private const val NOTIFICATION_ID = 4107
+    private const val PENDING_FLAGS =
+      PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
 
     fun sync(context: Context) {
-      val state = DaltonizerSettings.read(context)
       val intent = Intent(context, CorrectionStatusService::class.java)
-      if (!state.enabled || !DaltonizerSettings.canWrite(context)) {
+      if (DaltonizerSettings.read(context).enabled != true) {
         context.stopService(intent)
         return
       }

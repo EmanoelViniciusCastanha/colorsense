@@ -1,9 +1,8 @@
 package expo.modules.colorcorrection
 
-import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import android.provider.Settings
+import expo.modules.kotlin.Promise
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
@@ -25,7 +24,12 @@ class ColorCorrectionModule : Module() {
 
     Function("getState") {
       val state = DaltonizerSettings.read(context)
-      mapOf("enabled" to state.enabled, "mode" to state.mode, "level" to state.level)
+      mapOf(
+        "enabled" to state.enabled,
+        "mode" to state.mode,
+        "level" to state.level,
+        "levelFromSystem" to state.levelFromSystem,
+      )
     }
 
     Function("setEnabled") { enabled: Boolean ->
@@ -47,18 +51,47 @@ class ColorCorrectionModule : Module() {
     }
 
     Function("openColorCorrectionSettings") {
-      val colorCorrection = Intent(COLOR_CORRECTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-      try {
-        context.startActivity(colorCorrection)
-      } catch (_: ActivityNotFoundException) {
-        val accessibility = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
-        context.startActivity(accessibility.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+      SystemScreens.openColorCorrection(context)
+    }
+
+    Function("getShizukuStatus") {
+      ShizukuGrant.status(context)
+    }
+
+    Function("openShizuku") {
+      val launch = context.packageManager.getLaunchIntentForPackage(ShizukuGrant.PACKAGE)
+      if (launch != null) {
+        context.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+      } else {
+        SystemScreens.openUri(context, SHIZUKU_STORE, SHIZUKU_DOWNLOAD)
+      }
+    }
+
+    AsyncFunction("grantWithShizuku") { promise: Promise ->
+      val appContext = context.applicationContext
+      when (val status = ShizukuGrant.status(appContext)) {
+        "ready" -> promise.resolve(grant(appContext))
+        "needs_permission" -> ShizukuGrant.requestPermission { allowed ->
+          if (!allowed) {
+            promise.resolve("denied")
+          } else {
+            Thread { promise.resolve(grant(appContext)) }.start()
+          }
+        }
+        else -> promise.resolve(status)
       }
     }
   }
 
+  private fun grant(context: Context): String =
+    try {
+      if (ShizukuGrant.grantSecureSettings(context)) "granted" else "failed"
+    } catch (_: Exception) {
+      "failed"
+    }
+
   companion object {
-    private const val COLOR_CORRECTION_SETTINGS =
-      "com.android.settings.ACCESSIBILITY_COLOR_SPACE_SETTINGS"
+    private const val SHIZUKU_STORE = "market://details?id=${ShizukuGrant.PACKAGE}"
+    private const val SHIZUKU_DOWNLOAD = "https://shizuku.rikka.app/download/"
   }
 }
