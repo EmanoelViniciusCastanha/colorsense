@@ -1,12 +1,13 @@
 import type { PlateAnswer, ScreeningPlate } from '@/features/screening/types/plate'
 import type {
+  PlateFinding,
   ScreeningOutcome,
   ScreeningScore,
   ScreeningSuggestion,
   TypeEvidence,
 } from '@/features/screening/types/screening-score'
 
-const noEvidence: TypeEvidence = { redGreen: 0, protan: 0, deutan: 0, tritan: 0 }
+export const noEvidence: TypeEvidence = { redGreen: 0, protan: 0, deutan: 0, tritan: 0 }
 
 export function normalizeAnswer(raw: string | null): string | null {
   if (raw === null) return null
@@ -18,16 +19,23 @@ export function readsAsNormal(plate: ScreeningPlate, answer: string | null): boo
   return normalizeAnswer(answer) === plate.expected
 }
 
+function missingDigits(plate: ScreeningPlate, answer: string | null): readonly string[] {
+  if (plate.source === 'ishihara') return []
+  const seen = normalizeAnswer(answer) ?? ''
+  return plate.spec.figures.filter((figure) => !seen.includes(figure.digit)).map((f) => f.digit)
+}
+
 export function plateEvidence(plate: ScreeningPlate, answer: string | null): TypeEvidence {
   if (plate.role === 'control' || readsAsNormal(plate, answer)) return noEvidence
   if (plate.source === 'ishihara') return { ...noEvidence, redGreen: 1 }
-  const seen = normalizeAnswer(answer) ?? ''
-  const missing = plate.spec.figures.filter((figure) => !seen.includes(figure.digit))
+  const missing = missingDigits(plate, answer)
   const weight = missing.length === 1 && plate.spec.figures.length > 1 ? 2 : 1
-  return missing.reduce(
-    (evidence, figure) => ({ ...evidence, [figure.axis]: evidence[figure.axis] + weight }),
-    noEvidence,
-  )
+  return plate.spec.figures
+    .filter((figure) => missing.includes(figure.digit))
+    .reduce(
+      (evidence, figure) => ({ ...evidence, [figure.axis]: evidence[figure.axis] + weight }),
+      noEvidence,
+    )
 }
 
 export function suggestType(evidence: TypeEvidence): ScreeningSuggestion | null {
@@ -38,6 +46,15 @@ export function suggestType(evidence: TypeEvidence): ScreeningSuggestion | null 
     return 'vermelho_verde'
   }
   return evidence.tritan > 0 ? 'tritan' : null
+}
+
+function addEvidence(total: TypeEvidence, current: TypeEvidence): TypeEvidence {
+  return {
+    redGreen: total.redGreen + current.redGreen,
+    protan: total.protan + current.protan,
+    deutan: total.deutan + current.deutan,
+    tritan: total.tritan + current.tritan,
+  }
 }
 
 export function scoreScreening(
@@ -52,15 +69,26 @@ export function scoreScreening(
     .every((plate) => readsAsNormal(plate, answerOf(plate)))
   const readAsNormal = tests.filter((plate) => readsAsNormal(plate, answerOf(plate))).length
   const discrepancies = tests.length - readAsNormal
-  const evidence = tests.reduce((total, plate): TypeEvidence => {
-    const current = plateEvidence(plate, answerOf(plate))
-    return {
-      redGreen: total.redGreen + current.redGreen,
-      protan: total.protan + current.protan,
-      deutan: total.deutan + current.deutan,
-      tritan: total.tritan + current.tritan,
-    }
-  }, noEvidence)
+  const evidence = tests.reduce(
+    (total, plate) => addEvidence(total, plateEvidence(plate, answerOf(plate))),
+    noEvidence,
+  )
+  const findings: PlateFinding[] = plates.flatMap((plate, index) => {
+    const answer = answerOf(plate)
+    if (plate.role === 'control' || readsAsNormal(plate, answer)) return []
+    const plateWeight = plateEvidence(plate, answer)
+    return [
+      {
+        position: index + 1,
+        plateName: plate.name,
+        expected: plate.expected,
+        answer: normalizeAnswer(answer),
+        missing: missingDigits(plate, answer),
+        points: suggestType(plateWeight),
+        weight: Math.max(plateWeight.protan, plateWeight.deutan, plateWeight.tritan, 1),
+      },
+    ]
+  })
   const outcome: ScreeningOutcome = !controlPassed
     ? 'inconclusivo'
     : discrepancies === 0
@@ -75,5 +103,6 @@ export function scoreScreening(
     outcome,
     evidence,
     suggestion,
+    findings: outcome === 'alterado' ? findings : [],
   }
 }

@@ -13,6 +13,16 @@ export interface TypeEvidence {
   readonly tritan: number
 }
 
+export interface PlateFinding {
+  readonly position: number
+  readonly plateName: string
+  readonly expected: string | null
+  readonly answer: string | null
+  readonly missing: readonly string[]
+  readonly points: ScreeningSuggestion | null
+  readonly weight: number
+}
+
 export interface ScreeningScore {
   readonly total: number
   readonly readAsNormal: number
@@ -21,6 +31,7 @@ export interface ScreeningScore {
   readonly outcome: ScreeningOutcome
   readonly evidence: TypeEvidence
   readonly suggestion: ScreeningSuggestion | null
+  readonly findings: readonly PlateFinding[]
 }
 
 export interface LastScreening {
@@ -29,4 +40,6 @@ export interface LastScreening {
   readonly readAsNormal: number
   readonly total: number
   readonly suggestion: ScreeningSuggestion | null
+  readonly evidence: TypeEvidence
+  readonly findings: readonly PlateFinding[]
 }

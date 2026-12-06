@@ -59,20 +59,16 @@ export function SettingsPage() {
         </AppText>
         <AppText variant="body">
           O teste combina quatro placas da forma reduzida do manual do teste de Ishihara com cinco
-          placas geradas pelo app, uma para cada tipo de daltonismo e uma de classificação. Qualquer
-          leitura diferente da esperada indica que vale fazer uma avaliação completa, e o tipo
-          sugerido sai das placas lidas de outra forma.
+          placas próprias do app: quatro feitas para sumir em um tipo de daltonismo e uma de
+          classificação. Qualquer leitura diferente da esperada indica que vale fazer uma avaliação
+          completa, e o tipo sugerido sai das placas lidas de outra forma.
         </AppText>
         <View style={[styles.rows, { borderTopColor: colors.line }]}>
           {screeningPlates.map((plate, index) => (
             <InfoRow
               key={plate.id}
               label={`Placa ${index + 1} · ${plateGroupNames[plate.group]}`}
-              value={
-                plate.source === 'ishihara'
-                  ? `Ishihara nº ${plate.ishiharaNumber}`
-                  : `Gerada, ${plate.spec.figures.map((figure) => figure.axis).join(' e ')}`
-              }
+              value={plate.name}
             />
           ))}
         </View>

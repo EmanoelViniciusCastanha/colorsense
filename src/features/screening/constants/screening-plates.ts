@@ -3,6 +3,7 @@ import type { PlateGroup, ScreeningPlate } from '@/features/screening/types/plat
 export const screeningPlates: readonly ScreeningPlate[] = [
   {
     id: 'ishihara-1',
+    name: 'Ishihara nº 1',
     role: 'control',
     group: 'controle',
     expected: '12',
@@ -12,6 +13,7 @@ export const screeningPlates: readonly ScreeningPlate[] = [
   },
   {
     id: 'ishihara-9',
+    name: 'Ishihara nº 9',
     role: 'test',
     group: 'transformacao',
     expected: '74',
@@ -20,7 +22,8 @@ export const screeningPlates: readonly ScreeningPlate[] = [
     image: require('../../../../assets/plates/ishihara-09.png'),
   },
   {
-    id: 'gerada-protan',
+    id: 'propria-protan',
+    name: 'Placa própria protan',
     role: 'test',
     group: 'desaparecimento',
     expected: '5',
@@ -29,6 +32,7 @@ export const screeningPlates: readonly ScreeningPlate[] = [
   },
   {
     id: 'ishihara-11',
+    name: 'Ishihara nº 11',
     role: 'test',
     group: 'desaparecimento',
     expected: '6',
@@ -37,7 +41,8 @@ export const screeningPlates: readonly ScreeningPlate[] = [
     image: require('../../../../assets/plates/ishihara-11.png'),
   },
   {
-    id: 'gerada-tritan-1',
+    id: 'propria-tritan-1',
+    name: 'Placa própria tritan A',
     role: 'test',
     group: 'desaparecimento',
     expected: '3',
@@ -45,7 +50,8 @@ export const screeningPlates: readonly ScreeningPlate[] = [
     spec: { figures: [{ digit: '3', axis: 'tritan' }], seed: 3911, baseHex: '#8CAA28' },
   },
   {
-    id: 'gerada-deutan',
+    id: 'propria-deutan',
+    name: 'Placa própria deutan',
     role: 'test',
     group: 'desaparecimento',
     expected: '7',
@@ -53,7 +59,8 @@ export const screeningPlates: readonly ScreeningPlate[] = [
     spec: { figures: [{ digit: '7', axis: 'deutan' }], seed: 7703, baseHex: '#C8503C' },
   },
   {
-    id: 'gerada-classificacao',
+    id: 'propria-classificacao',
+    name: 'Placa própria de classificação',
     role: 'test',
     group: 'classificacao',
     expected: '42',
@@ -68,7 +75,8 @@ export const screeningPlates: readonly ScreeningPlate[] = [
     },
   },
   {
-    id: 'gerada-tritan-2',
+    id: 'propria-tritan-2',
+    name: 'Placa própria tritan B',
     role: 'test',
     group: 'desaparecimento',
     expected: '9',
@@ -77,6 +85,7 @@ export const screeningPlates: readonly ScreeningPlate[] = [
   },
   {
     id: 'ishihara-19',
+    name: 'Ishihara nº 19',
     role: 'test',
     group: 'algarismo_oculto',
     expected: null,

@@ -1,5 +1,9 @@
 import { screeningPlates } from '@/features/screening/constants/screening-plates'
 import {
+  choiceReason,
+  explainFinding,
+} from '@/features/screening/functions/describe-screening-result'
+import {
   normalizeAnswer,
   plateEvidence,
   readsAsNormal,
@@ -27,12 +31,12 @@ describe('resultado da triagem', () => {
     expect(screeningPlates.map((plate) => [plate.id, plate.role, plate.expected])).toEqual([
       ['ishihara-1', 'control', '12'],
       ['ishihara-9', 'test', '74'],
-      ['gerada-protan', 'test', '5'],
+      ['propria-protan', 'test', '5'],
       ['ishihara-11', 'test', '6'],
-      ['gerada-tritan-1', 'test', '3'],
-      ['gerada-deutan', 'test', '7'],
-      ['gerada-classificacao', 'test', '42'],
-      ['gerada-tritan-2', 'test', '9'],
+      ['propria-tritan-1', 'test', '3'],
+      ['propria-deutan', 'test', '7'],
+      ['propria-classificacao', 'test', '42'],
+      ['propria-tritan-2', 'test', '9'],
       ['ishihara-19', 'test', null],
     ])
   })
@@ -46,6 +50,7 @@ describe('resultado da triagem', () => {
       outcome: 'sem_sinais',
       evidence: noEvidence,
       suggestion: null,
+      findings: [],
     })
   })
 
@@ -60,7 +65,7 @@ describe('resultado da triagem', () => {
   it('padrão protan: não vê a placa protan nem o algarismo protan da classificação', () => {
     const score = scoreScreening(
       screeningPlates,
-      answersWith({ 'ishihara-9': '21', 'gerada-protan': null, 'gerada-classificacao': '2' }),
+      answersWith({ 'ishihara-9': '21', 'propria-protan': null, 'propria-classificacao': '2' }),
     )
     expect(score.evidence).toEqual({ redGreen: 1, protan: 3, deutan: 0, tritan: 0 })
     expect(score.suggestion).toBe('protan')
@@ -69,7 +74,7 @@ describe('resultado da triagem', () => {
   it('padrão deutan: não vê a placa deutan nem o algarismo deutan da classificação', () => {
     const score = scoreScreening(
       screeningPlates,
-      answersWith({ 'ishihara-11': null, 'gerada-deutan': null, 'gerada-classificacao': '4' }),
+      answersWith({ 'ishihara-11': null, 'propria-deutan': null, 'propria-classificacao': '4' }),
     )
     expect(score.evidence).toEqual({ redGreen: 1, protan: 0, deutan: 3, tritan: 0 })
     expect(score.suggestion).toBe('deutan')
@@ -78,7 +83,7 @@ describe('resultado da triagem', () => {
   it('padrão tritan: só as placas azul-amarelo foram lidas de outra forma', () => {
     const score = scoreScreening(
       screeningPlates,
-      answersWith({ 'gerada-tritan-1': null, 'gerada-tritan-2': null }),
+      answersWith({ 'propria-tritan-1': null, 'propria-tritan-2': null }),
     )
     expect(score.outcome).toBe('alterado')
     expect(score.suggestion).toBe('tritan')
@@ -91,7 +96,7 @@ describe('resultado da triagem', () => {
   })
 
   it('classificação sem nenhum algarismo não separa os tipos', () => {
-    const plate = plateById('gerada-classificacao')
+    const plate = plateById('propria-classificacao')
     expect(plateEvidence(plate, null)).toEqual({ ...noEvidence, protan: 1, deutan: 1 })
     expect(plateEvidence(plate, '42')).toEqual(noEvidence)
   })
@@ -115,7 +120,7 @@ describe('resultado da triagem', () => {
   })
 
   it('placa sem resposta conta como leitura diferente', () => {
-    const answers = answersWith().filter((answer) => answer.plateId !== 'gerada-deutan')
+    const answers = answersWith().filter((answer) => answer.plateId !== 'propria-deutan')
     const score = scoreScreening(screeningPlates, answers)
     expect(score.discrepancies).toBe(1)
     expect(score.suggestion).toBe('deutan')
@@ -129,5 +134,36 @@ describe('resultado da triagem', () => {
     expect(readsAsNormal(plateById('ishihara-11'), '06')).toBe(true)
     expect(readsAsNormal(plateById('ishihara-9'), '7 4')).toBe(true)
     expect(readsAsNormal(plateById('ishihara-9'), '71')).toBe(false)
+  })
+
+  it('explica, placa por placa, por que o tipo foi escolhido', () => {
+    const score = scoreScreening(
+      screeningPlates,
+      answersWith({ 'ishihara-9': '21', 'propria-protan': null, 'propria-classificacao': '2' }),
+    )
+    expect(score.findings.map((finding) => finding.position)).toEqual([2, 3, 7])
+    expect(score.findings.map(explainFinding)).toEqual([
+      'Placa 2 (Ishihara nº 9): você leu 21 em vez de 74. Aponta dificuldade com vermelho e verde, sem separar o tipo.',
+      'Placa 3 (Placa própria protan): o 5 não apareceu para você. Essa placa foi feita para o número sumir para quem tem o tipo protan.',
+      'Placa 7 (Placa própria de classificação): você viu só o 2. O 4 é o algarismo que some para o tipo protan, e por separar os tipos essa placa conta em dobro.',
+    ])
+    expect(choiceReason('protan', score.evidence)).toBe(
+      'Somando as placas, o tipo protan ficou com 3 pontos e o deutan com 0 pontos. Por isso o app escolheu a protanomalia.',
+    )
+  })
+
+  it('explica a placa de algarismo oculto e o empate entre protan e deutan', () => {
+    const score = scoreScreening(screeningPlates, answersWith({ 'ishihara-19': '2' }))
+    const [finding] = score.findings
+    if (!finding) throw new Error('sem leitura diferente')
+    expect(explainFinding(finding)).toContain('nesta placa quem tem visão típica não vê número')
+    expect(choiceReason('vermelho_verde', score.evidence)).toContain('o tipo mais frequente')
+  })
+
+  it('sem leitura diferente, não há explicação a mostrar', () => {
+    expect(scoreScreening(screeningPlates, answersWith()).findings).toEqual([])
+    expect(scoreScreening(screeningPlates, answersWith({ 'ishihara-1': '17' })).findings).toEqual(
+      [],
+    )
   })
 })

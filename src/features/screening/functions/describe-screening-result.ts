@@ -1,6 +1,8 @@
 import type {
+  PlateFinding,
   ScreeningOutcome,
   ScreeningSuggestion,
+  TypeEvidence,
 } from '@/features/screening/types/screening-score'
 
 export interface ScreeningResultText {
@@ -55,4 +57,51 @@ export const medicalNotice =
 export function readCountText(readAsNormal: number, total: number): string {
   const plates = total === 1 ? 'placa lida' : 'placas lidas'
   return `${readAsNormal} de ${total} ${plates} como o esperado`
+}
+
+const pointsText: Record<ScreeningSuggestion, string> = {
+  protan: 'o tipo protan',
+  deutan: 'o tipo deutan',
+  tritan: 'o tipo tritan',
+  vermelho_verde: 'dificuldade com vermelho e verde, sem separar o tipo',
+}
+
+function readingText(finding: PlateFinding): string {
+  return finding.answer === null ? 'você não viu número' : `você leu ${finding.answer}`
+}
+
+export function explainFinding(finding: PlateFinding): string {
+  const plate = `Placa ${finding.position} (${finding.plateName})`
+  const points = finding.points ? `Aponta ${pointsText[finding.points]}.` : 'Não aponta um tipo.'
+  if (finding.expected === null) {
+    return `${plate}: ${readingText(finding)}, mas nesta placa quem tem visão típica não vê número. ${points}`
+  }
+  if (finding.missing.length === 0 || finding.points === null) {
+    return `${plate}: ${readingText(finding)} em vez de ${finding.expected}. ${points}`
+  }
+  if (finding.expected.length === 1) {
+    return `${plate}: o ${finding.expected} não apareceu para você. Essa placa foi feita para o número sumir para quem tem ${pointsText[finding.points]}.`
+  }
+  if (finding.missing.length === finding.expected.length) {
+    return `${plate}: nenhum dos algarismos de ${finding.expected} apareceu. ${points}`
+  }
+  const seen = [...finding.expected].filter((digit) => !finding.missing.includes(digit)).join('')
+  return `${plate}: você viu só o ${seen}. O ${finding.missing.join('')} é o algarismo que some para ${pointsText[finding.points]}, e por separar os tipos essa placa conta em dobro.`
+}
+
+function pointsCount(value: number): string {
+  return `${value} ${value === 1 ? 'ponto' : 'pontos'}`
+}
+
+export function choiceReason(suggestion: ScreeningSuggestion, evidence: TypeEvidence): string {
+  switch (suggestion) {
+    case 'protan':
+      return `Somando as placas, o tipo protan ficou com ${pointsCount(evidence.protan)} e o deutan com ${pointsCount(evidence.deutan)}. Por isso o app escolheu a protanomalia.`
+    case 'deutan':
+      return `Somando as placas, o tipo deutan ficou com ${pointsCount(evidence.deutan)} e o protan com ${pointsCount(evidence.protan)}. Por isso o app escolheu a deuteranomalia.`
+    case 'tritan':
+      return 'Só as placas feitas para o tipo tritan foram lidas de outra forma. Por isso o app escolheu a tritanomalia.'
+    case 'vermelho_verde':
+      return 'As placas apontaram vermelho e verde, mas não separaram protan de deutan. Por isso o app escolheu a deuteranomalia, o tipo mais frequente. Se as cores não melhorarem, compare com a protanomalia.'
+  }
 }

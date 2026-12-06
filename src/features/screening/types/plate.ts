@@ -21,6 +21,7 @@ export interface GeneratedPlateSpec {
 
 interface BasePlate {
   readonly id: string
+  readonly name: string
   readonly role: PlateRole
   readonly group: PlateGroup
   readonly expected: string | null
