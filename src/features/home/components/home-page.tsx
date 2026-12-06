@@ -64,7 +64,7 @@ export function HomePage({ navigation }: TabScreenProps<'home'>) {
               ? `Correção: ${correctionModeLabels[correction.mode].title}`
               : 'Correção de cores'
           }
-          value={correction.enabled}
+          value={correction.enabled === true}
           onValueChange={(enabled) => void correction.setEnabled(enabled)}
         />
       ) : null}

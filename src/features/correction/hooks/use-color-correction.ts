@@ -1,3 +1,4 @@
+import type { ShizukuGrantResult } from '@modules/color-correction'
 import { useCallback, useState } from 'react'
 
 import { colorCorrectionService } from '@/features/correction/services/color-correction-service'
@@ -6,6 +7,8 @@ import type { DeficiencyType } from '@/shared/constants/deficiency-types'
 
 export function useColorCorrection() {
   const [status, setStatus] = useState(colorCorrectionService.status)
+  const [granting, setGranting] = useState(false)
+  const [grantResult, setGrantResult] = useState<ShizukuGrantResult | null>(null)
 
   const refresh = useCallback(() => {
     colorCorrectionService.syncNotification()
@@ -32,11 +35,23 @@ export function useColorCorrection() {
     if (colorCorrectionService.setLevel(level)) setStatus(colorCorrectionService.status())
   }, [])
 
+  const grantWithShizuku = useCallback(async () => {
+    setGranting(true)
+    const result = await colorCorrectionService.grantWithShizuku()
+    setGranting(false)
+    setGrantResult(result)
+    refresh()
+  }, [refresh])
+
   return {
     ...status,
+    granting,
+    grantResult,
     setEnabled,
     setMode,
     setLevel,
+    grantWithShizuku,
+    openShizuku: colorCorrectionService.openShizuku,
     openSystemSettings: colorCorrectionService.openSystemSettings,
   }
 }

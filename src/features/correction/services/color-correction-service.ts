@@ -1,4 +1,8 @@
-import { ColorCorrectionModule } from '@modules/color-correction'
+import {
+  ColorCorrectionModule,
+  type ShizukuGrantResult,
+  type ShizukuStatus,
+} from '@modules/color-correction'
 import { PermissionsAndroid, Platform } from 'react-native'
 
 import {
@@ -17,9 +21,11 @@ export interface CorrectionStatus {
   readonly available: boolean
   readonly canWrite: boolean
   readonly levelSupported: boolean
-  readonly enabled: boolean
+  readonly enabled: boolean | null
   readonly mode: DeficiencyType | null
   readonly level: number
+  readonly levelFromSystem: boolean
+  readonly shizuku: ShizukuStatus
 }
 
 async function requestNotificationPermission(): Promise<void> {
@@ -34,9 +40,11 @@ export const colorCorrectionService = {
         available: false,
         canWrite: false,
         levelSupported: false,
-        enabled: false,
+        enabled: null,
         mode: null,
         level: correctionLevels.initial,
+        levelFromSystem: false,
+        shizuku: 'not_installed',
       }
     }
     const state = native.getState()
@@ -45,8 +53,10 @@ export const colorCorrectionService = {
       canWrite: native.canWriteSecureSettings(),
       levelSupported: native.isLevelSupported(),
       enabled: state.enabled,
-      mode: parseCorrectionMode(state.mode),
-      level: normalizeLevel(state.level),
+      mode: state.mode === null ? null : parseCorrectionMode(state.mode),
+      level: normalizeLevel(state.level ?? correctionLevels.initial),
+      levelFromSystem: state.levelFromSystem,
+      shizuku: native.getShizukuStatus(),
     }
   },
 
@@ -78,7 +88,16 @@ export const colorCorrectionService = {
     native?.syncStatusNotification()
   },
 
-  openSystemSettings(): void {
+  async openSystemSettings(): Promise<void> {
+    await requestNotificationPermission()
     native?.openColorCorrectionSettings()
+  },
+
+  openShizuku(): void {
+    native?.openShizuku()
+  },
+
+  async grantWithShizuku(): Promise<ShizukuGrantResult> {
+    return native ? native.grantWithShizuku() : 'not_installed'
   },
 }
