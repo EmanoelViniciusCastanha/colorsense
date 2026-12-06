@@ -18,7 +18,7 @@ export function guidedSteps(modeTitle: string): readonly string[] {
     'Toque em "Abrir a correção de cores do Android".',
     'Ligue a opção "Usar correção de cor".',
     `Escolha "${modeTitle}".`,
-    'Se houver o ajuste de intensidade, comece pelo meio e mude até as cores ficarem mais fáceis de separar.',
+    'Se houver o ajuste de intensidade, deixe o padrão do Android e mude só se as cores não ficarem mais fáceis de separar.',
     'Volte ao ColorSense para conferir.',
   ]
 }

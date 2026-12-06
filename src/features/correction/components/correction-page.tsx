@@ -12,6 +12,7 @@ import { GuidedCorrection } from '@/features/correction/components/guided-correc
 import { correctionForSuggestion } from '@/features/correction/functions/color-correction'
 import { useColorCorrection } from '@/features/correction/hooks/use-color-correction'
 import { useLastScreeningStore } from '@/features/preferences/stores/use-last-screening-store'
+import { SuggestionReasons } from '@/features/screening/components/suggestion-reasons'
 import { useTheme } from '@/hooks/use-theme'
 import { deficiencyTypeNames } from '@/shared/constants/deficiency-types'
 import { space } from '@/shared/constants/theme-tokens'
@@ -19,7 +20,8 @@ import { space } from '@/shared/constants/theme-tokens'
 export function CorrectionPage() {
   const { colors } = useTheme()
   const correction = useColorCorrection()
-  const suggestion = useLastScreeningStore((state) => state.lastScreening?.suggestion ?? null)
+  const lastScreening = useLastScreeningStore((state) => state.lastScreening)
+  const suggestion = lastScreening?.suggestion ?? null
   const suggestedMode = suggestion ? correctionForSuggestion(suggestion) : null
 
   const openSystemButton = (variant: 'primary' | 'secondary') => (
@@ -45,7 +47,18 @@ export function CorrectionPage() {
         </AppText>
       </View>
 
-      {suggestedMode ? (
+      {suggestion && lastScreening && lastScreening.findings.length > 0 ? (
+        <SuggestionReasons
+          title={`Escolhido pela triagem: ${deficiencyTypeNames[correctionForSuggestion(suggestion)].anomaly.toLowerCase()}`}
+          suggestion={suggestion}
+          evidence={lastScreening.evidence}
+          findings={lastScreening.findings}
+        >
+          <AppText variant="body" tone="text2">
+            A sugestão não é um diagnóstico: confirme o tipo com um oftalmologista.
+          </AppText>
+        </SuggestionReasons>
+      ) : suggestedMode ? (
         <Notice kind="info" prefix="Sugestão da triagem:">
           {`comece pelo modo ${deficiencyTypeNames[suggestedMode].anomaly.toLowerCase()}. A sugestão não é um diagnóstico: confirme o tipo com um oftalmologista.`}
         </Notice>

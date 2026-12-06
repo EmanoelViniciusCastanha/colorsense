@@ -1,11 +1,13 @@
 import {
   ArrowRight,
   Eye,
+  PowerOff,
   RotateCcw,
   ScanEye,
   SlidersHorizontal,
   Stethoscope,
 } from 'lucide-react-native'
+import { useEffect, useRef, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
 import { Screen } from '@/components/layout/screen'
@@ -13,8 +15,13 @@ import { ScreenHeader } from '@/components/layout/screen-header'
 import { AppText } from '@/components/ui/app-text'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
-import { correctionForSuggestion } from '@/features/correction/functions/color-correction'
+import { correctionLevels } from '@/features/correction/constants/correction-modes'
+import {
+  correctionForSuggestion,
+  formatLevel,
+} from '@/features/correction/functions/color-correction'
 import { colorCorrectionService } from '@/features/correction/services/color-correction-service'
+import { SuggestionReasons } from '@/features/screening/components/suggestion-reasons'
 import { screeningDisclaimer } from '@/features/screening/constants/screening-tips'
 import {
   medicalNotice,
@@ -38,7 +45,10 @@ export function ScreeningResultPage({ navigation, route }: RootScreenProps<'scre
   const result = screeningResultTexts[score.outcome]
   const suggestion = score.suggestion ? suggestionTexts[score.suggestion] : null
   const suggestedMode = score.suggestion ? correctionForSuggestion(score.suggestion) : null
-  const canActivate = suggestedMode !== null && colorCorrectionService.status().canWrite
+  const [system] = useState(colorCorrectionService.status)
+  const canActivate = suggestedMode !== null && system.canWrite
+  const [applied, setApplied] = useState<'applying' | 'on' | 'off' | 'failed'>('applying')
+  const started = useRef(false)
   const ResultIcon =
     score.outcome === 'alterado' ? ScanEye : score.outcome === 'sem_sinais' ? Eye : RotateCcw
   const count = score.controlPassed ? `${readCountText(score.readAsNormal, score.total)}.` : null
@@ -49,10 +59,28 @@ export function ScreeningResultPage({ navigation, route }: RootScreenProps<'scre
     navigation.replace(appRoutes.screeningTest)
   }
 
-  const activateSuggested = async () => {
-    if (suggestedMode) await colorCorrectionService.activate(suggestedMode)
-    finishOnboarding(appRoutes.correction)
+  useEffect(() => {
+    if (!suggestedMode || !canActivate || started.current) return
+    started.current = true
+    void colorCorrectionService
+      .applySuggestion(suggestedMode)
+      .then((written) => setApplied(written ? 'on' : 'failed'))
+  }, [canActivate, suggestedMode])
+
+  const turnOff = async () => {
+    if (await colorCorrectionService.setEnabled(false)) setApplied('off')
   }
+
+  const modeName = suggestedMode ? deficiencyTypeNames[suggestedMode].anomaly : ''
+  const levelText = system.levelSupported
+    ? `, na intensidade padrão (${formatLevel(correctionLevels.initial)})`
+    : ''
+  const appliedTexts = {
+    applying: 'Ligando a correção de cores do Android...',
+    on: `O ColorSense ligou a correção de cores do Android em ${modeName.toLowerCase()}${levelText}, por causa das placas abaixo. Ajuste o tipo e a intensidade como preferir na aba Correção, ou desligue pela notificação.`,
+    off: 'A correção foi desligada. Você pode ligá-la de novo na aba Correção.',
+    failed: 'Não foi possível ligar a correção sozinho. Escolha o tipo na aba Correção.',
+  } as const
 
   return (
     <Screen header={<ScreenHeader overline="Resultado da triagem" />}>
@@ -91,6 +119,28 @@ export function ScreeningResultPage({ navigation, route }: RootScreenProps<'scre
         </View>
       ) : null}
 
+      {suggestedMode && canActivate ? (
+        <Notice kind="info" prefix="Correção ligada sozinha:" live>
+          {appliedTexts[applied]}
+        </Notice>
+      ) : null}
+
+      {suggestedMode && !canActivate ? (
+        <Notice kind="info" prefix={`Tipo a escolher: ${modeName}.`}>
+          Sem a liberação do controle automático, o app não muda o sistema sozinho. Na aba Correção,
+          ele mostra o passo a passo e abre a tela certa do Android.
+        </Notice>
+      ) : null}
+
+      {score.suggestion ? (
+        <SuggestionReasons
+          title="Por que este tipo"
+          suggestion={score.suggestion}
+          evidence={score.evidence}
+          findings={score.findings}
+        />
+      ) : null}
+
       {score.outcome === 'alterado' ? (
         <View style={styles.doctor}>
           <Stethoscope color={colors.text} size={24} strokeWidth={2} accessible={false} />
@@ -105,22 +155,22 @@ export function ScreeningResultPage({ navigation, route }: RootScreenProps<'scre
       )}
 
       <View style={styles.actions}>
-        {suggestedMode && canActivate ? (
+        {suggestedMode ? (
           <Button
-            label={`Ligar a correção: ${deficiencyTypeNames[suggestedMode].anomaly.toLowerCase()}`}
-            icon={SlidersHorizontal}
-            onPress={() => void activateSuggested()}
-            accessibilityHint="Liga a correção de cores do Android no tipo sugerido e abre a tela de correção"
-            testID="activate-suggested"
-          />
-        ) : null}
-        {suggestedMode && !canActivate ? (
-          <Button
-            label="Ver a correção de cores"
+            label={canActivate ? 'Ajustar tipo e intensidade' : 'Ver como ligar a correção'}
             icon={SlidersHorizontal}
             onPress={() => finishOnboarding(appRoutes.correction)}
-            accessibilityHint="Abre a tela de correção com o tipo sugerido"
+            accessibilityHint="Abre a aba Correção"
             testID="go-correction"
+          />
+        ) : null}
+        {suggestedMode && canActivate && applied === 'on' ? (
+          <Button
+            variant="secondary"
+            label="Desligar a correção"
+            icon={PowerOff}
+            onPress={() => void turnOff()}
+            testID="turn-off-suggested"
           />
         ) : null}
         {score.outcome === 'inconclusivo' ? (

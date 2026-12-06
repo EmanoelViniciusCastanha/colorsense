@@ -66,6 +66,13 @@ export const colorCorrectionService = {
     return native.setEnabled(true)
   },
 
+  async applySuggestion(mode: DeficiencyType): Promise<boolean> {
+    if (!native?.setMode(daltonizerValues[mode])) return false
+    if (native.isLevelSupported()) native.setLevel(correctionLevels.initial)
+    await requestNotificationPermission()
+    return native.setEnabled(true)
+  },
+
   async setEnabled(enabled: boolean): Promise<boolean> {
     if (!native) return false
     if (enabled) await requestNotificationPermission()
