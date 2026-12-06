@@ -1,32 +1,35 @@
 import {
-  confusionDistance,
-  demoFigureHex,
   dotGap,
+  figureShift,
   dotRadii,
   luminanceFactors,
   packingCellSize,
   placementAttempts,
-} from '@/features/screening/constants/plate-specs'
+} from '@/features/screening/constants/generated-plate-config'
 import {
   rgbToXyY,
   shiftAlongConfusionLine,
   withLuminance,
   xyYToRgb,
 } from '@/features/screening/functions/confusion-lines'
-import { glyphSegments, isInsideGlyph } from '@/features/screening/functions/digit-glyphs'
+import { glyphsByDigit, isInsideGlyph } from '@/features/screening/functions/digit-glyphs'
 import {
   pickRandom,
   seededRandom,
   type RandomSource,
 } from '@/features/screening/functions/seeded-random'
 import type { XyY } from '@/features/screening/types/chromaticity'
-import type { Plate, PlateDot, PlateSpec } from '@/features/screening/types/plate'
+import type {
+  GeneratedPlateImage,
+  GeneratedPlateSpec,
+  PlateDot,
+} from '@/features/screening/types/plate'
 import { hexToRgb, rgbToHex } from '@/shared/functions/color-conversion'
 import type { Point } from '@/shared/types/geometry'
 
 interface PlateColors {
-  readonly figure: XyY
   readonly background: XyY
+  readonly figures: readonly XyY[]
 }
 
 interface Circle extends Point {
@@ -35,20 +38,23 @@ interface Circle extends Point {
 
 const largestRadius = dotRadii[dotRadii.length - 1] ?? 0.05
 
-export function plateColors(spec: PlateSpec): PlateColors {
-  const base = rgbToXyY(hexToRgb(spec.baseHex))
-  if (spec.kind === 'demo') {
-    return { figure: rgbToXyY(hexToRgb(demoFigureHex)), background: base }
-  }
+export function plateDigits(spec: GeneratedPlateSpec): string {
+  return spec.figures.map((figure) => figure.digit).join('')
+}
+
+export function plateColors(spec: GeneratedPlateSpec): PlateColors {
+  const background = rgbToXyY(hexToRgb(spec.baseHex))
   return {
-    figure: shiftAlongConfusionLine(base, spec.kind, -confusionDistance),
-    background: shiftAlongConfusionLine(base, spec.kind, confusionDistance),
+    background,
+    figures: spec.figures.map((figure) =>
+      shiftAlongConfusionLine(background, figure.axis, -figureShift),
+    ),
   }
 }
 
 const cellKey = (column: number, row: number) => `${column}:${row}`
 
-export function packCircles(random: RandomSource): readonly Circle[] {
+function packCircles(random: RandomSource): readonly Circle[] {
   const circles: Circle[] = []
   const grid = new Map<string, Circle[]>()
   const reach = Math.ceil((largestRadius * 2) / packingCellSize) + 1
@@ -80,25 +86,27 @@ export function packCircles(random: RandomSource): readonly Circle[] {
   return circles
 }
 
-export function generatePlate(spec: PlateSpec): Plate {
+export function generatePlate(spec: GeneratedPlateSpec): GeneratedPlateImage {
   const random = seededRandom(spec.seed)
-  const glyph = glyphSegments(spec.answer)
+  const glyphs = glyphsByDigit(plateDigits(spec))
   const colors = plateColors(spec)
   const dots = packCircles(random).map((circle): PlateDot => {
-    const figure = isInsideGlyph(circle, glyph)
+    const index = glyphs.findIndex((glyph) => isInsideGlyph(circle, glyph))
     const factor = pickRandom(random, luminanceFactors)
-    const source = figure ? colors.figure : colors.background
+    const source = colors.figures[index] ?? colors.background
+    const figure = index >= 0 ? index : null
     return { ...circle, figure, fill: rgbToHex(xyYToRgb(withLuminance(source, factor))) }
   })
   return { spec, dots }
 }
 
-const plateCache = new Map<string, Plate>()
+const plateCache = new Map<string, GeneratedPlateImage>()
 
-export function getPlate(spec: PlateSpec): Plate {
-  const cached = plateCache.get(spec.id)
+export function getGeneratedPlate(spec: GeneratedPlateSpec): GeneratedPlateImage {
+  const key = `${plateDigits(spec)}:${spec.baseHex}:${spec.seed}`
+  const cached = plateCache.get(key)
   if (cached) return cached
   const plate = generatePlate(spec)
-  plateCache.set(spec.id, plate)
+  plateCache.set(key, plate)
   return plate
 }

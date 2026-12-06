@@ -1,22 +1,30 @@
 import { memo, useMemo } from 'react'
+import { Image, StyleSheet } from 'react-native'
 import Svg, { Circle } from 'react-native-svg'
 
-import { getPlate } from '@/features/screening/functions/generate-plate'
-import type { PlateSpec } from '@/features/screening/types/plate'
+import { getGeneratedPlate } from '@/features/screening/functions/generate-plate'
+import type { GeneratedPlateSpec, ScreeningPlate } from '@/features/screening/types/plate'
 import { useTheme } from '@/hooks/use-theme'
 
 interface PlateViewProps {
-  spec: PlateSpec
+  plate: ScreeningPlate
   size: number
   label: string
 }
 
-export const PlateView = memo(function PlateView({ spec, size, label }: PlateViewProps) {
+const GeneratedPlateView = memo(function GeneratedPlateView({
+  spec,
+  size,
+  label,
+}: {
+  spec: GeneratedPlateSpec
+  size: number
+  label: string
+}) {
   const { colors } = useTheme()
-  const plate = useMemo(() => getPlate(spec), [spec])
+  const plate = useMemo(() => getGeneratedPlate(spec), [spec])
   const half = size / 2
   const radius = half - 4
-
   return (
     <Svg
       width={size}
@@ -45,4 +53,26 @@ export const PlateView = memo(function PlateView({ spec, size, label }: PlateVie
       ))}
     </Svg>
   )
+})
+
+export function PlateView({ plate, size, label }: PlateViewProps) {
+  if (plate.source === 'generated') {
+    return <GeneratedPlateView spec={plate.spec} size={size} label={label} />
+  }
+  return (
+    <Image
+      source={plate.image}
+      style={[styles.image, { width: size, height: size }]}
+      resizeMode="contain"
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel={label}
+    />
+  )
+}
+
+const styles = StyleSheet.create({
+  image: {
+    borderRadius: 9999,
+  },
 })

@@ -1,23 +1,52 @@
+import type { ImageSourcePropType } from 'react-native'
+
+import type { DeficiencyType } from '@/shared/constants/deficiency-types'
 import type { Point } from '@/shared/types/geometry'
 
-export type PlateKind = 'demo' | 'protan' | 'deutan'
+export type PlateRole = 'control' | 'test'
 
-export interface PlateSpec {
-  readonly id: string
-  readonly answer: string
-  readonly kind: PlateKind
+export type PlateGroup =
+  'controle' | 'transformacao' | 'desaparecimento' | 'classificacao' | 'algarismo_oculto'
+
+export interface PlateFigure {
+  readonly digit: string
+  readonly axis: DeficiencyType
+}
+
+export interface GeneratedPlateSpec {
+  readonly figures: readonly PlateFigure[]
   readonly seed: number
   readonly baseHex: string
 }
 
+interface BasePlate {
+  readonly id: string
+  readonly role: PlateRole
+  readonly group: PlateGroup
+  readonly expected: string | null
+}
+
+export interface IshiharaPlate extends BasePlate {
+  readonly source: 'ishihara'
+  readonly ishiharaNumber: number
+  readonly image: ImageSourcePropType
+}
+
+export interface GeneratedPlate extends BasePlate {
+  readonly source: 'generated'
+  readonly spec: GeneratedPlateSpec
+}
+
+export type ScreeningPlate = IshiharaPlate | GeneratedPlate
+
 export interface PlateDot extends Point {
   readonly r: number
   readonly fill: string
-  readonly figure: boolean
+  readonly figure: number | null
 }
 
-export interface Plate {
-  readonly spec: PlateSpec
+export interface GeneratedPlateImage {
+  readonly spec: GeneratedPlateSpec
   readonly dots: readonly PlateDot[]
 }
 

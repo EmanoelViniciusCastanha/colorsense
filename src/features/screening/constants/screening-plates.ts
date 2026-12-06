@@ -1,0 +1,95 @@
+import type { PlateGroup, ScreeningPlate } from '@/features/screening/types/plate'
+
+export const screeningPlates: readonly ScreeningPlate[] = [
+  {
+    id: 'ishihara-1',
+    role: 'control',
+    group: 'controle',
+    expected: '12',
+    source: 'ishihara',
+    ishiharaNumber: 1,
+    image: require('../../../../assets/plates/ishihara-01.png'),
+  },
+  {
+    id: 'ishihara-9',
+    role: 'test',
+    group: 'transformacao',
+    expected: '74',
+    source: 'ishihara',
+    ishiharaNumber: 9,
+    image: require('../../../../assets/plates/ishihara-09.png'),
+  },
+  {
+    id: 'gerada-protan',
+    role: 'test',
+    group: 'desaparecimento',
+    expected: '5',
+    source: 'generated',
+    spec: { figures: [{ digit: '5', axis: 'protan' }], seed: 6607, baseHex: '#4664DC' },
+  },
+  {
+    id: 'ishihara-11',
+    role: 'test',
+    group: 'desaparecimento',
+    expected: '6',
+    source: 'ishihara',
+    ishiharaNumber: 11,
+    image: require('../../../../assets/plates/ishihara-11.png'),
+  },
+  {
+    id: 'gerada-tritan-1',
+    role: 'test',
+    group: 'desaparecimento',
+    expected: '3',
+    source: 'generated',
+    spec: { figures: [{ digit: '3', axis: 'tritan' }], seed: 3911, baseHex: '#8CAA28' },
+  },
+  {
+    id: 'gerada-deutan',
+    role: 'test',
+    group: 'desaparecimento',
+    expected: '7',
+    source: 'generated',
+    spec: { figures: [{ digit: '7', axis: 'deutan' }], seed: 7703, baseHex: '#C8503C' },
+  },
+  {
+    id: 'gerada-classificacao',
+    role: 'test',
+    group: 'classificacao',
+    expected: '42',
+    source: 'generated',
+    spec: {
+      figures: [
+        { digit: '4', axis: 'protan' },
+        { digit: '2', axis: 'deutan' },
+      ],
+      seed: 4219,
+      baseHex: '#BE5A6E',
+    },
+  },
+  {
+    id: 'gerada-tritan-2',
+    role: 'test',
+    group: 'desaparecimento',
+    expected: '9',
+    source: 'generated',
+    spec: { figures: [{ digit: '9', axis: 'tritan' }], seed: 9127, baseHex: '#AA8C32' },
+  },
+  {
+    id: 'ishihara-19',
+    role: 'test',
+    group: 'algarismo_oculto',
+    expected: null,
+    source: 'ishihara',
+    ishiharaNumber: 19,
+    image: require('../../../../assets/plates/ishihara-19.png'),
+  },
+]
+
+export const plateGroupNames: Record<PlateGroup, string> = {
+  controle: 'Controle',
+  transformacao: 'Transformação',
+  desaparecimento: 'Desaparecimento',
+  classificacao: 'Classificação',
+  algarismo_oculto: 'Algarismo oculto',
+}

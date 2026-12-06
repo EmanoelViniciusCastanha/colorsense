@@ -10,15 +10,15 @@ import { AppText } from '@/components/ui/app-text'
 import { Button } from '@/components/ui/button'
 import { TextField } from '@/components/ui/text-field'
 import { PlateView } from '@/features/screening/components/plate-view'
-import { plateSpecs } from '@/features/screening/constants/plate-specs'
+import { screeningPlates } from '@/features/screening/constants/screening-plates'
 import { scoreScreening } from '@/features/screening/functions/score-screening'
-import { useCreateTestResultMutation } from '@/features/screening/hooks/use-create-test-result-mutation'
 import {
   plateAnswerSchema,
   type PlateAnswerFormValues,
 } from '@/features/screening/schemas/plate-answer-schema'
 import type { PlateAnswer } from '@/features/screening/types/plate'
 import { useScreeningStore } from '@/features/screening/stores/use-screening-store'
+import { useLastScreeningStore } from '@/features/preferences/stores/use-last-screening-store'
 import { useTheme } from '@/hooks/use-theme'
 import type { RootScreenProps } from '@/router/route-types'
 import { appRoutes } from '@/shared/constants/app-routes'
@@ -31,7 +31,7 @@ export function ScreeningTestPage({ navigation }: RootScreenProps<'screening-tes
   const { width, height } = useWindowDimensions()
   const currentIndex = useScreeningStore((state) => state.currentIndex)
   const answerCurrent = useScreeningStore((state) => state.answerCurrent)
-  const { mutate: createTestResult, isPending } = useCreateTestResultMutation()
+  const saveScore = useLastScreeningStore((state) => state.saveScore)
 
   const { control, handleSubmit, reset, formState } = useForm<PlateAnswerFormValues>({
     resolver: zodResolver(plateAnswerSchema),
@@ -39,8 +39,8 @@ export function ScreeningTestPage({ navigation }: RootScreenProps<'screening-tes
     mode: 'onChange',
   })
 
-  const total = plateSpecs.length
-  const spec = plateSpecs[currentIndex]
+  const total = screeningPlates.length
+  const plate = screeningPlates[currentIndex]
   const plateSize = Math.min(
     maxPlateSize,
     Math.min(width, contentMaxWidth) - space.lg * 2,
@@ -48,25 +48,13 @@ export function ScreeningTestPage({ navigation }: RootScreenProps<'screening-tes
   )
 
   useEffect(() => {
-    if (spec) AccessibilityInfo.announceForAccessibility(`Placa ${currentIndex + 1} de ${total}`)
-  }, [currentIndex, spec, total])
+    if (plate) AccessibilityInfo.announceForAccessibility(`Placa ${currentIndex + 1} de ${total}`)
+  }, [currentIndex, plate, total])
 
   const finishScreening = (answers: readonly PlateAnswer[]) => {
-    const score = scoreScreening(plateSpecs, answers)
-    const showResult = () => navigation.replace(appRoutes.screeningResult, { score })
-    if (!score.controlPassed) {
-      showResult()
-      return
-    }
-    createTestResult(
-      {
-        correct: score.correct,
-        total: score.total,
-        outcome: score.outcome,
-        suggestedType: score.suggestedType,
-      },
-      { onSettled: showResult },
-    )
+    const score = scoreScreening(screeningPlates, answers)
+    saveScore(score)
+    navigation.replace(appRoutes.screeningResult, { score })
   }
 
   const submitAnswer = (value: string | null) => {
@@ -85,7 +73,7 @@ export function ScreeningTestPage({ navigation }: RootScreenProps<'screening-tes
 
   const onConfirm = handleSubmit(({ answer }) => submitAnswer(answer))
 
-  if (!spec || isPending) return null
+  if (!plate) return null
 
   return (
     <Screen
@@ -132,7 +120,7 @@ export function ScreeningTestPage({ navigation }: RootScreenProps<'screening-tes
       </View>
       <View style={styles.plate}>
         <PlateView
-          spec={spec}
+          plate={plate}
           size={plateSize}
           label={`Placa ${currentIndex + 1}: círculo de pontos coloridos. Pode haver um número formado pelos pontos.`}
         />
@@ -156,9 +144,9 @@ export function ScreeningTestPage({ navigation }: RootScreenProps<'screening-tes
           />
         )}
       />
-      {spec.kind === 'demo' ? (
+      {plate.role === 'control' ? (
         <AppText variant="meta" tone="text2">
-          Esta primeira placa é de demonstração: quase todas as pessoas conseguem ver o número.
+          Esta primeira placa é de controle: todas as pessoas devem conseguir ler o número.
         </AppText>
       ) : null}
     </Screen>

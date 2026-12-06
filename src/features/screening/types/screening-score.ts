@@ -1,15 +1,32 @@
-export type ScreeningOutcome = 'provavel_deficiencia' | 'provavel_normal'
+import type { DeficiencyType } from '@/shared/constants/deficiency-types'
 
-export type SuggestedType = 'protan' | 'deutan'
+export type ScreeningOutcome = 'sem_sinais' | 'alterado' | 'inconclusivo'
+
+export type SavedScreeningOutcome = Exclude<ScreeningOutcome, 'inconclusivo'>
+
+export type ScreeningSuggestion = DeficiencyType | 'vermelho_verde'
+
+export interface TypeEvidence {
+  readonly redGreen: number
+  readonly protan: number
+  readonly deutan: number
+  readonly tritan: number
+}
 
 export interface ScreeningScore {
-  readonly correct: number
   readonly total: number
-  readonly redGreenErrors: number
-  readonly redGreenTotal: number
-  readonly protanErrors: number
-  readonly deutanErrors: number
+  readonly readAsNormal: number
+  readonly discrepancies: number
   readonly controlPassed: boolean
   readonly outcome: ScreeningOutcome
-  readonly suggestedType: SuggestedType | null
+  readonly evidence: TypeEvidence
+  readonly suggestion: ScreeningSuggestion | null
+}
+
+export interface LastScreening {
+  readonly date: string
+  readonly outcome: SavedScreeningOutcome
+  readonly readAsNormal: number
+  readonly total: number
+  readonly suggestion: ScreeningSuggestion | null
 }

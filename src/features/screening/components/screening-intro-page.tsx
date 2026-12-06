@@ -6,8 +6,13 @@ import { ScreenHeader } from '@/components/layout/screen-header'
 import { AppText } from '@/components/ui/app-text'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
-import { plateSpecs } from '@/features/screening/constants/plate-specs'
-import { screeningTips } from '@/features/screening/constants/screening-tips'
+import { colorCorrectionService } from '@/features/correction/services/color-correction-service'
+import { screeningPlates } from '@/features/screening/constants/screening-plates'
+import {
+  plateSourceNotice,
+  screeningDisclaimer,
+  screeningTips,
+} from '@/features/screening/constants/screening-tips'
 import { useScreeningStore } from '@/features/screening/stores/use-screening-store'
 import { useTheme } from '@/hooks/use-theme'
 import type { RootScreenProps } from '@/router/route-types'
@@ -19,6 +24,7 @@ export function ScreeningIntroPage({ navigation }: RootScreenProps<'screening-in
   const resetScreening = useScreeningStore((state) => state.reset)
 
   const start = () => {
+    colorCorrectionService.turnOff()
     resetScreening()
     navigation.replace(appRoutes.screeningTest)
   }
@@ -26,20 +32,24 @@ export function ScreeningIntroPage({ navigation }: RootScreenProps<'screening-in
   return (
     <Screen
       header={<ScreenHeader onBack={() => navigation.goBack()} overline="Triagem" />}
-      footer={<Button label="Iniciar teste" trailingIcon={ArrowRight} onPress={start} />}
+      footer={
+        <Button
+          label="Iniciar teste"
+          trailingIcon={ArrowRight}
+          onPress={start}
+          testID="start-screening"
+        />
+      }
     >
       <View style={styles.intro}>
         <AppText variant="title1" accessibilityRole="header">
-          Teste de triagem de cores
+          Teste de triagem de daltonismo
         </AppText>
         <AppText variant="body" tone="text2">
-          {`Você verá ${plateSpecs.length} círculos formados por pontos coloridos. Em cada um, digite o número que enxergar. Leva cerca de 2 minutos e qualquer pessoa pode fazer.`}
+          {`Você verá ${screeningPlates.length} placas formadas por pontos coloridos, uma por vez. Em cada uma, digite os números que enxergar ou toque em "Não vejo número". Leva cerca de 3 minutos.`}
         </AppText>
       </View>
-      <Notice kind="warning">
-        esta é uma triagem e não substitui avaliação médica. Ela indica apenas se vale procurar um
-        oftalmologista.
-      </Notice>
+      <Notice kind="warning">{screeningDisclaimer}</Notice>
       <View>
         {screeningTips.map((tip, index) => (
           <View key={tip} style={[styles.tip, { borderTopColor: colors.line }]}>
@@ -53,8 +63,7 @@ export function ScreeningIntroPage({ navigation }: RootScreenProps<'screening-in
         ))}
       </View>
       <Notice kind="info" prefix="Sobre as placas:">
-        são geradas pelo próprio app a partir de linhas de confusão de cor. Não são as placas de
-        Ishihara. A tela do celular não é calibrada, então o resultado é apenas indicativo.
+        {plateSourceNotice}
       </Notice>
     </Screen>
   )

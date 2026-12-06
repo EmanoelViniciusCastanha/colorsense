@@ -1,4 +1,11 @@
-import { ArrowRight, ClipboardList, Eye, RotateCcw, ScanEye, UserPlus } from 'lucide-react-native'
+import {
+  ArrowRight,
+  Eye,
+  RotateCcw,
+  ScanEye,
+  SlidersHorizontal,
+  Stethoscope,
+} from 'lucide-react-native'
 import { StyleSheet, View } from 'react-native'
 
 import { Screen } from '@/components/layout/screen'
@@ -6,12 +13,21 @@ import { ScreenHeader } from '@/components/layout/screen-header'
 import { AppText } from '@/components/ui/app-text'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
-import { describeScreeningScore } from '@/features/screening/functions/describe-screening-score'
+import { correctionForSuggestion } from '@/features/correction/functions/color-correction'
+import { colorCorrectionService } from '@/features/correction/services/color-correction-service'
+import { screeningDisclaimer } from '@/features/screening/constants/screening-tips'
+import {
+  medicalNotice,
+  readCountText,
+  screeningResultTexts,
+  suggestionTexts,
+} from '@/features/screening/functions/describe-screening-result'
 import { useScreeningStore } from '@/features/screening/stores/use-screening-store'
 import { useFinishOnboarding } from '@/hooks/use-finish-onboarding'
 import { useTheme } from '@/hooks/use-theme'
 import type { RootScreenProps } from '@/router/route-types'
 import { appRoutes } from '@/shared/constants/app-routes'
+import { deficiencyTypeNames } from '@/shared/constants/deficiency-types'
 import { border, radius, space } from '@/shared/constants/theme-tokens'
 
 export function ScreeningResultPage({ navigation, route }: RootScreenProps<'screening-result'>) {
@@ -19,19 +35,29 @@ export function ScreeningResultPage({ navigation, route }: RootScreenProps<'scre
   const finishOnboarding = useFinishOnboarding()
   const resetScreening = useScreeningStore((state) => state.reset)
   const { score } = route.params
-  const result = describeScreeningScore(score)
+  const result = screeningResultTexts[score.outcome]
+  const suggestion = score.suggestion ? suggestionTexts[score.suggestion] : null
+  const suggestedMode = score.suggestion ? correctionForSuggestion(score.suggestion) : null
+  const canActivate = suggestedMode !== null && colorCorrectionService.status().canWrite
   const ResultIcon =
-    result.kind === 'deficiency' ? ScanEye : result.kind === 'typical' ? Eye : RotateCcw
-  const announcement = `Resultado da triagem: ${result.title}. Você acertou ${score.correct} de ${score.total} placas. ${result.description}`
+    score.outcome === 'alterado' ? ScanEye : score.outcome === 'sem_sinais' ? Eye : RotateCcw
+  const count = score.controlPassed ? `${readCountText(score.readAsNormal, score.total)}.` : null
+  const announcement = `Resultado da triagem: ${result.title}. ${count ?? ''} ${result.description}`
 
   const retry = () => {
     resetScreening()
     navigation.replace(appRoutes.screeningTest)
   }
 
+  const activateSuggested = async () => {
+    if (suggestedMode) await colorCorrectionService.activate(suggestedMode)
+    finishOnboarding(appRoutes.correction)
+  }
+
   return (
     <Screen header={<ScreenHeader overline="Resultado da triagem" />}>
       <View
+        testID="screening-result"
         accessible
         accessibilityRole="summary"
         accessibilityLiveRegion="assertive"
@@ -42,45 +68,70 @@ export function ScreeningResultPage({ navigation, route }: RootScreenProps<'scre
           <ResultIcon color={colors.text} size={32} strokeWidth={2} />
         </View>
         <AppText variant="title1">{result.title}</AppText>
-        <AppText variant="bodyStrong">{`Você acertou ${score.correct} de ${score.total} placas.`}</AppText>
+        {count ? <AppText variant="bodyStrong">{count}</AppText> : null}
         <AppText variant="body" tone="text2">
           {result.description}
         </AppText>
       </View>
 
-      <Notice kind="warning">
-        esta é uma triagem e não substitui avaliação médica. Para confirmar qualquer resultado,
-        procure um oftalmologista.
-      </Notice>
+      {suggestion ? (
+        <View
+          testID="screening-suggestion"
+          accessible
+          accessibilityLabel={`Tipo sugerido: ${suggestion.title}. ${suggestion.description}`}
+          style={[styles.card, { borderColor: colors.line, backgroundColor: colors.surface }]}
+        >
+          <AppText variant="label" tone="text2">
+            Tipo sugerido
+          </AppText>
+          <AppText variant="title2">{suggestion.title}</AppText>
+          <AppText variant="body" tone="text2">
+            {suggestion.description}
+          </AppText>
+        </View>
+      ) : null}
+
+      {score.outcome === 'alterado' ? (
+        <View style={styles.doctor}>
+          <Stethoscope color={colors.text} size={24} strokeWidth={2} accessible={false} />
+          <View style={styles.flex}>
+            <Notice kind="warning" prefix="Procure um oftalmologista:">
+              {medicalNotice}
+            </Notice>
+          </View>
+        </View>
+      ) : (
+        <Notice kind="warning">{screeningDisclaimer}</Notice>
+      )}
 
       <View style={styles.actions}>
-        {result.kind === 'deficiency' ? (
+        {suggestedMode && canActivate ? (
           <Button
-            label="Configurar meu perfil"
-            icon={UserPlus}
-            onPress={() =>
-              navigation.navigate(appRoutes.profileForm, {
-                suggestedType: score.suggestedType ?? 'deutan',
-                fromScreening: true,
-              })
-            }
-            accessibilityHint="Abre o perfil com um tipo sugerido, que você pode alterar"
+            label={`Ligar a correção: ${deficiencyTypeNames[suggestedMode].anomaly.toLowerCase()}`}
+            icon={SlidersHorizontal}
+            onPress={() => void activateSuggested()}
+            accessibilityHint="Liga a correção de cores do Android no tipo sugerido e abre a tela de correção"
+            testID="activate-suggested"
           />
         ) : null}
-        {result.kind === 'inconclusive' ? (
-          <Button label="Refazer o teste" icon={RotateCcw} onPress={retry} />
+        {suggestedMode && !canActivate ? (
+          <Button
+            label="Ver a correção de cores"
+            icon={SlidersHorizontal}
+            onPress={() => finishOnboarding(appRoutes.correction)}
+            accessibilityHint="Abre a tela de correção com o tipo sugerido"
+            testID="go-correction"
+          />
+        ) : null}
+        {score.outcome === 'inconclusivo' ? (
+          <Button label="Refazer o teste" icon={RotateCcw} onPress={retry} testID="retry" />
         ) : null}
         <Button
-          variant={result.kind === 'typical' ? 'primary' : 'secondary'}
-          label="Começar a usar o app"
+          variant={score.outcome === 'sem_sinais' ? 'primary' : 'secondary'}
+          label="Ir para o início"
           trailingIcon={ArrowRight}
           onPress={() => finishOnboarding(appRoutes.home)}
-        />
-        <Button
-          variant="secondary"
-          label="Avaliar o app"
-          icon={ClipboardList}
-          onPress={() => navigation.navigate(appRoutes.evaluation)}
+          testID="go-home"
         />
       </View>
     </Screen>
@@ -102,6 +153,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: space.sm,
+  },
+  card: {
+    gap: space.xs,
+    padding: space.lg,
+    borderWidth: border.hairline,
+    borderRadius: radius.card,
+  },
+  doctor: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+  },
+  flex: {
+    flex: 1,
   },
   actions: {
     gap: space.sm,

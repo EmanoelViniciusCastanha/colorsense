@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 
-import { plateSpecs } from '@/features/screening/constants/plate-specs'
+import { screeningPlates } from '@/features/screening/constants/screening-plates'
 import { normalizeAnswer } from '@/features/screening/functions/score-screening'
 import type { PlateAnswer } from '@/features/screening/types/plate'
 
@@ -16,10 +16,10 @@ export const useScreeningStore = create<ScreeningState>()((set) => ({
   answers: [],
   answerCurrent: (value) =>
     set((state) => {
-      const spec = plateSpecs[state.currentIndex]
-      if (!spec) return state
+      const plate = screeningPlates[state.currentIndex]
+      if (!plate) return state
       return {
-        answers: [...state.answers, { plateId: spec.id, value: normalizeAnswer(value) }],
+        answers: [...state.answers, { plateId: plate.id, value: normalizeAnswer(value) }],
         currentIndex: state.currentIndex + 1,
       }
     }),

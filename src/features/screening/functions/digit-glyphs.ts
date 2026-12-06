@@ -23,12 +23,12 @@ function distanceToSegment(point: Point, [start, end]: Segment): number {
   return Math.hypot(point.x - (start.x + projection * dx), point.y - (start.y + projection * dy))
 }
 
-export function glyphSegments(answer: string): readonly Segment[] {
+export function glyphsByDigit(answer: string): readonly (readonly Segment[])[] {
   const digits = answer.split('')
   const totalWidth = digits.length * digitWidth + (digits.length - 1) * digitGap
   const left = -totalWidth / 2
   const top = -digitHeight / 2
-  return digits.flatMap((digit, index) => {
+  return digits.map((digit, index) => {
     const names = digitSegments[digit]
     if (!names) throw new Error(`Dígito inválido: ${digit}`)
     const offsetX = left + index * (digitWidth + digitGap)
