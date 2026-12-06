@@ -43,17 +43,17 @@ As regras ficam em funções puras, que não dependem da interface nem do sistem
 
 **Placas.**
 
-| Ordem | Placa                           | Função           | Leitura com visão típica |
-| ----- | ------------------------------- | ---------------- | ------------------------ |
-| 1     | Ishihara nº 1                   | Controle         | 12                       |
-| 2     | Ishihara nº 9                   | Transformação    | 74                       |
-| 3     | Gerada, eixo protan             | Desaparecimento  | 5                        |
-| 4     | Ishihara nº 11                  | Desaparecimento  | 6                        |
-| 5     | Gerada, eixo tritan             | Desaparecimento  | 3                        |
-| 6     | Gerada, eixo deutan             | Desaparecimento  | 7                        |
-| 7     | Gerada, protan (4) e deutan (2) | Classificação    | 42                       |
-| 8     | Gerada, eixo tritan             | Desaparecimento  | 9                        |
-| 9     | Ishihara nº 19                  | Algarismo oculto | Nenhum número            |
+| Ordem | Placa                            | Função           | Leitura com visão típica |
+| ----- | -------------------------------- | ---------------- | ------------------------ |
+| 1     | Ishihara nº 1                    | Controle         | 12                       |
+| 2     | Ishihara nº 9                    | Transformação    | 74                       |
+| 3     | Própria, eixo protan             | Desaparecimento  | 5                        |
+| 4     | Ishihara nº 11                   | Desaparecimento  | 6                        |
+| 5     | Própria, eixo tritan (A)         | Desaparecimento  | 3                        |
+| 6     | Própria, eixo deutan             | Desaparecimento  | 7                        |
+| 7     | Própria, protan (4) e deutan (2) | Classificação    | 42                       |
+| 8     | Própria, eixo tritan (B)         | Desaparecimento  | 9                        |
+| 9     | Ishihara nº 19                   | Algarismo oculto | Nenhum número            |
 
 As quatro placas originais vêm da categoria _Ishihara plates_ do Wikimedia Commons, em arquivos marcados como domínio público ([assets/plates/FONTES.md](../assets/plates/FONTES.md)). Não foram encontradas placas originais de domínio público para a classificação protan/deutan nem para o eixo azul-amarelo, e essas funções são feitas por placas geradas.
 
@@ -72,10 +72,12 @@ As quatro placas originais vêm da categoria _Ishihara plates_ do Wikimedia Comm
 **Sugestão de tipo.** No resultado `alterado`, cada placa lida de outra forma soma um ponto de evidência:
 
 - placa de Ishihara: vermelho-verde, sem tipo;
-- placa gerada de um eixo: um ponto para o tipo do eixo;
+- placa própria de um eixo: um ponto para o tipo do eixo;
 - placa de classificação: se faltou só um algarismo, dois pontos para o tipo daquele algarismo; se faltaram os dois, um ponto para cada.
 
 Se houver evidência vermelho-verde, o tipo sugerido é protan ou deutan, o que tiver mais pontos; no empate, "vermelho e verde, sem tipo definido", e a correção começa pela deuteranomalia, o tipo mais frequente. Sem evidência vermelho-verde e com placas tritan lidas de outra forma, o tipo sugerido é tritan.
+
+**Explicação.** A escolha nunca aparece sem o motivo. `scoreScreening` devolve, para cada placa lida de outra forma, um `PlateFinding` com o nome da placa, o que era esperado, o que a pessoa respondeu, os algarismos que sumiram e quantos pontos a placa deu a cada tipo. `explainFinding` transforma cada um em uma frase ("Placa 3 (Placa própria protan): o 5 não apareceu para você...") e `choiceReason` resume a soma ("o tipo protan ficou com 3 pontos e o deutan com 0 pontos. Por isso o app escolheu a protanomalia."). O cartão "Por que este tipo" aparece no resultado e na aba Correção, e a explicação fica guardada com a última triagem.
 
 **Aviso médico.** A sugestão aparece sempre como "padrão compatível com", nunca como diagnóstico, junto do aviso de procurar um oftalmologista, que confirma se há daltonismo, o tipo e o grau com a série completa de Ishihara, o anomaloscópio ou o teste de Farnsworth-Munsell. No tipo tritan, o texto lembra que o padrão também pode vir de outras alterações nos olhos.
 
@@ -98,7 +100,7 @@ Se houver evidência vermelho-verde, o tipo sugerido é protan ou deutan, o que 
 A tela Correção funciona em dois modos:
 
 - **Modo guiado**, o padrão, que funciona em qualquer Android 5.0 ou superior sem nenhuma liberação. A tela mostra o estado da correção no sistema, compara o tipo ligado com o sugerido pela triagem, dá o passo a passo e abre direto a tela de correção de cor do sistema, onde a pessoa liga a correção e escolhe o tipo.
-- **Controle automático**, depois da liberação. A tela tem o interruptor, a escolha do tipo e o controle de intensidade, e o resultado da triagem tem o botão "Ligar a correção", que grava o tipo sugerido e liga a correção num toque.
+- **Controle automático**, depois da liberação. A tela tem o interruptor, a escolha do tipo e o controle de intensidade, e, ao abrir o resultado de uma triagem com sugestão, o app grava o tipo sugerido, põe a intensidade no padrão do Android (7 de 10) e liga a correção sozinho, uma única vez. A tela de resultado diz que a correção foi ligada, em qual tipo e por quê, e oferece "Ajustar tipo e intensidade" e "Desligar a correção".
 
 **Liberação.** Gravar essas configurações exige `WRITE_SECURE_SETTINGS`, de nível de proteção `signature|privileged|development`: o Android não a oferece a apps comuns por pedido na tela, e não há API pública nem serviço de acessibilidade que ligue a correção. Por isso o modo guiado é o padrão. A permissão de desenvolvimento pode ser concedida pelo shell do sistema, uma única vez, e vale até o app ser desinstalado, inclusive depois de reiniciar. O app oferece dois caminhos:
 
@@ -109,7 +111,7 @@ A tela Correção funciona em dois modos:
 
 **Intensidade.** O ajuste de intensidade foi incluído no Android 15 e depende de uma flag do sistema (`enable_color_correction_saturation`). O app mostra o controle a partir do Android 15; em aparelhos sem a flag, o valor é gravado mas não muda a tela. Em versões anteriores, a tela explica que a intensidade é fixa.
 
-**Leitura do estado.** No emulador com Android 16 (API 37), o app lê se a correção está ligada e o tipo mesmo sem a liberação, o que permite ao modo guiado conferir o resultado. A intensidade, porém, não pode ser lida por apps, nem com a liberação: o Android só deixa apps lerem as chaves ocultas marcadas como legíveis, e a de intensidade, criada depois dessa regra, não está entre elas. Por isso o módulo guarda a última intensidade gravada pelo próprio app e a tela avisa que o valor mostrado é esse; a notificação só mostra a intensidade quando consegue lê-la do sistema. Toda leitura protegida captura a `SecurityException` e devolve "desconhecido", para que o app não feche em versões que bloqueiem outras chaves.
+**Leitura do estado.** No emulador com Android 17 (API 37), o app lê se a correção está ligada e o tipo mesmo sem a liberação, o que permite ao modo guiado conferir o resultado. A intensidade, porém, não pode ser lida por apps, nem com a liberação: o Android só deixa apps lerem as chaves ocultas marcadas como legíveis, e a de intensidade, criada depois dessa regra, não está entre elas. Por isso o módulo guarda a última intensidade gravada pelo próprio app e a tela avisa que o valor mostrado é esse; a notificação só mostra a intensidade quando consegue lê-la do sistema. Toda leitura protegida captura a `SecurityException` e devolve "desconhecido", para que o app não feche em versões que bloqueiem outras chaves.
 
 **Limitações.** O controle automático depende das opções do desenvolvedor, pelo Shizuku ou pelo computador; sem elas, a pessoa liga a correção na tela do sistema, guiada pelo app. As chaves são internas do Android e podem mudar, e alguns fabricantes trocam a correção do Android por uma própria, que essas chaves não controlam. O ColorSense escolhe o tipo e a intensidade, mas não altera o cálculo da correção.
 
@@ -148,7 +150,7 @@ O pacote final não pede permissão de acesso à internet: o plugin `plugins/wit
 | `theme-tokens`        | contraste WCAG AA dos pares de cores dos temas claro e escuro                                                                                                                                |
 | `components`          | rótulos, estados e respostas ao toque dos componentes de interface                                                                                                                           |
 
-São 102 testes em 8 arquivos. O módulo em Kotlin depende do sistema e é verificado pelos testes funcionais no emulador.
+São 105 testes em 8 arquivos. O módulo em Kotlin depende do sistema e é verificado pelos testes funcionais no emulador.
 
 Comandos: `npm test`, `npm run typecheck`, `npm run lint` (oxlint) e `npm run format:check` (Prettier), ou `npm run check` para todos.
 
