@@ -1,160 +1,159 @@
 # ColorSense: decisões técnicas
 
-Este documento registra as decisões técnicas do ColorSense. Cada seção apresenta o problema, a escolha feita, as alternativas consideradas e as consequências, em formato que pode ser adaptado diretamente para os capítulos de metodologia e desenvolvimento do TCC.
+Este documento registra as decisões técnicas do ColorSense depois das reformulações do escopo. Cada seção apresenta o problema, a escolha feita, as alternativas consideradas e as consequências, em formato que pode ser adaptado para os capítulos de metodologia e desenvolvimento do TCC.
 
-## 1. Plataforma
+## 1. Reformulações do escopo
 
-**Decisão.** React Native 0.88 com Expo SDK 58 e TypeScript em modo `strict`, com as opções adicionais `noUncheckedIndexedAccess`, `noImplicitOverride` e `noFallthroughCasesInSwitch`.
+A primeira versão reunia perfil com laudo, correção de imagens da galeria e da câmera, identificação e nomeação de cores, compartilhamento de imagens corrigidas e avaliação SUS dentro do app, para Android e iOS. Na orientação, o escopo foi considerado amplo demais para o prazo e foi reduzido a duas funções: a triagem e os filtros sobre outros aplicativos. O código das funções retiradas foi removido, junto com as bibliotecas que só elas usavam: `expo-sqlite`, `@tanstack/react-query`, `@shopify/react-native-skia`, `expo-image-picker`, `expo-document-picker`, `expo-file-system`, `expo-sharing`, `expo-speech` e `expo-clipboard`.
 
-**Motivo.** Uma única base de código atende Android e iOS. O Expo configura permissões, ícones e builds pelo `app.json`, sem editar as pastas nativas.
+A segunda versão tinha dois filtros: a correção de cores do Android, escolhida pelo app, e uma camada de tonalidade, uma janela translúcida sobre os outros apps. A camada misturava a mesma cor à tela inteira e não separava as cores que a pessoa confunde, ou seja, não corrigia o daltonismo. Na terceira reformulação ela foi retirada, junto com a permissão de sobrepor a outros apps. O app passou a ter um único princípio: **fazer a triagem, sugerir o tipo e configurar sozinho a correção de cores de acessibilidade do Android**, sem nada por cima da tela.
 
-**Alternativas.** Flutter, que exigiria aprender Dart, e desenvolvimento nativo separado, que dobraria o esforço.
+Foram mantidos o design system, os temas claro e escuro e a geração de placas pseudoisocromáticas.
 
-**Consequências.** O modo estrito obriga o código a tratar índices de vetor possivelmente indefinidos e valores possivelmente nulos, o que elimina uma classe inteira de falhas em tempo de execução. O oxlint proíbe `any` e o operador de asserção não nula (`!`).
+## 2. Plataforma
 
-## 2. Organização do projeto
+**Decisão.** React Native 0.88 com Expo SDK 58 e TypeScript em modo `strict` (`noUncheckedIndexedAccess`, `noImplicitOverride` e `noFallthroughCasesInSwitch`), mais um módulo nativo em Kotlin escrito com a Expo Modules API. Somente Android.
 
-O projeto segue a mesma organização do `archboard-frontend`, projeto anterior do autor:
+**Motivo.** O React Native permitiu reaproveitar a interface da primeira versão. As configurações de acessibilidade, o serviço em primeiro plano e as notificações só existem nas interfaces nativas do Android. O iOS não deixa aplicativos de terceiros ligar ou configurar os filtros de cor do sistema.
 
-- `src/features/<feature>/` agrupa tudo o que pertence a uma funcionalidade, dividido em `components`, `constants`, `functions`, `hooks`, `schemas`, `services`, `stores` e `types`;
+**Consequência.** O app não funciona no Expo Go. Ele precisa ser compilado (`npm run android`) e instalado como pacote próprio.
+
+## 3. Organização do projeto
+
+- `src/features/<feature>/` agrupa tudo o que pertence a uma funcionalidade: `screening` (triagem), `correction` (correção de cores), `home` (início), `onboarding` (boas-vindas) e `preferences` (tema, última triagem e ajustes);
 - `src/components/{layout,ui}` guarda os componentes compartilhados do design system;
-- `src/lib` guarda a infraestrutura (banco de dados e cliente do TanStack Query);
-- `src/providers` guarda os provedores globais;
-- `src/shared` guarda constantes, funções puras e tipos usados por mais de uma feature.
+- `src/shared` guarda constantes, funções puras e tipos usados por mais de uma feature;
+- `modules/color-correction` é o módulo nativo, a única parte do projeto que usa as interfaces do Android diretamente.
 
-Arquivos, pastas e rotas usam `kebab-case`. Telas terminam em `-page.tsx`.
+As regras ficam em funções puras, que não dependem da interface nem do sistema e são testadas sem aparelho. Só um service fala com o código nativo: `colorCorrectionService`. Fora do Android (nos testes, por exemplo), o módulo é carregado com `requireOptionalNativeModule` e o service responde que a correção não está disponível.
 
-A camada `functions` concentra as regras que o TCC precisa demonstrar (correção, nomeação, triagem e SUS). Essas funções são puras: não usam React nem acessam disco. Por isso são testadas sem emulador. A interface depende delas; elas não dependem da interface.
+## 4. Estado e persistência
 
-## 3. Gerenciamento de estado
+**Decisão.** Três stores Zustand com `persist` no AsyncStorage: o tema, o resultado da última triagem e o primeiro acesso concluído. A sessão do teste em andamento fica em uma store sem persistência. Não há banco de dados. O tipo e a intensidade da correção não são guardados pelo app: eles ficam nas configurações do próprio Android, que são a única fonte da verdade.
 
-| Tipo de estado              | Ferramenta            | Justificativa                                                                                              |
-| --------------------------- | --------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Dados persistidos no SQLite | TanStack Query        | Cache, estados de carregamento e erro, invalidação após gravações e atualização otimista sem código manual |
-| Estado de cliente           | Zustand + `persist`   | Stores pequenas, sem _provider_, persistidas no AsyncStorage                                               |
-| Formulários                 | React Hook Form + Zod | Validação declarativa, sem re-renderizar a tela a cada tecla                                               |
+**Motivo.** O resultado de um teste de visão é dado pessoal sensível pela LGPD (art. 5º, II). O princípio da necessidade pede o mínimo de dados: o app guarda só o último resultado (data, categoria, número de placas lidas como o esperado e tipo sugerido) e nada que identifique a pessoa. O resultado inconclusivo não é guardado. Como o conjunto de placas mudou, a store da última triagem passou para a versão 1 e descarta resultados gravados antes.
 
-- O TanStack Query trata o SQLite como fonte de dados: `useProfileQuery`, `useLatestTestResultQuery`, `useEvaluationsQuery` e mutações como `useSaveProfileMutation`. As chaves ficam em `shared/constants/query-keys.ts`. Como os dados são locais, o cache não expira (`staleTime: Infinity`) e as mutações invalidam o que alteram.
-- A correção de cores usa **atualização otimista**. A tela responde na hora ao ligar a correção ou mover a intensidade, e as gravações entram em fila (`scope`), para que mudanças rápidas não cheguem ao banco fora de ordem.
-- O Zustand guarda o tema, as preferências (primeiro acesso concluído, leitura em voz alta, última cor identificada) e a sessão da triagem em andamento. As stores persistidas são reidratadas antes de esconder a tela de abertura, o que evita que o tema "pisque".
-- Os formulários (perfil, resposta da placa e SUS) usam React Hook Form com `zodResolver`. Os mesmos schemas Zod validam os dados lidos do banco.
+**Estado do sistema.** Se a correção está ligada, o tipo, a intensidade e se a liberação foi concedida são lidos do Android quando a tela ganha foco e quando a pessoa volta ao app (`use-refresh-on-resume`). Assim, a tela fica certa depois de a pessoa mudar algo nas configurações ou desligar a correção pela notificação.
 
-## 4. Persistência local, sem backend
+**Exclusão.** Em Ajustes > "Apagar meus dados", o resultado da triagem é apagado depois de uma confirmação. A correção do Android continua como está.
 
-**Problema.** Dados de saúde, como o tipo de daltonismo e o laudo médico, são dados pessoais sensíveis pela LGPD (art. 5º, II).
+## 5. Teste de triagem
 
-**Decisão.** Tudo fica no aparelho: SQLite (`expo-sqlite`) para dados estruturados, AsyncStorage para preferências e a pasta privada do app para o laudo. Não há conta, servidor nem tráfego de rede. Em Perfil > "Apagar meus dados", a pessoa apaga perfil, laudo, triagens e preferências. As avaliações SUS são mantidas porque são dados da pesquisa.
+**Protocolo.** O manual do teste de Ishihara (edição de 38 placas) descreve uma forma reduzida para exames em grande escala: a placa 1 e uma placa de cada grupo. Se alguma leitura for diferente da esperada, a série completa deve ser aplicada antes de qualquer conclusão. O app segue essa regra e acrescenta placas geradas para sugerir o tipo.
 
-**Detalhes.**
+**Placas.**
 
-- O perfil é uma linha única (`CHECK (id = 1)`), gravada com _upsert_ (`INSERT … ON CONFLICT DO UPDATE`).
-- Restrições `CHECK` garantem domínios válidos: tipo em {protan, deutan, tritan}, grau e intensidade entre 0 e 1.
-- As migrações são versionadas com `PRAGMA user_version`.
-- O estado da correção (ligada e intensidade) fica no perfil, porque não existe correção sem tipo e grau.
-- O laudo é copiado para `documentos/laudos/`. O banco guarda o caminho e o nome original. Ao substituir ou remover o laudo, o arquivo antigo é apagado.
+| Ordem | Placa                           | Função           | Leitura com visão típica |
+| ----- | ------------------------------- | ---------------- | ------------------------ |
+| 1     | Ishihara nº 1                   | Controle         | 12                       |
+| 2     | Ishihara nº 9                   | Transformação    | 74                       |
+| 3     | Gerada, eixo protan             | Desaparecimento  | 5                        |
+| 4     | Ishihara nº 11                  | Desaparecimento  | 6                        |
+| 5     | Gerada, eixo tritan             | Desaparecimento  | 3                        |
+| 6     | Gerada, eixo deutan             | Desaparecimento  | 7                        |
+| 7     | Gerada, protan (4) e deutan (2) | Classificação    | 42                       |
+| 8     | Gerada, eixo tritan             | Desaparecimento  | 9                        |
+| 9     | Ishihara nº 19                  | Algarismo oculto | Nenhum número            |
 
-## 5. Banco testável
+As quatro placas originais vêm da categoria _Ishihara plates_ do Wikimedia Commons, em arquivos marcados como domínio público ([assets/plates/FONTES.md](../assets/plates/FONTES.md)). Não foram encontradas placas originais de domínio público para a classificação protan/deutan nem para o eixo azul-amarelo, e essas funções são feitas por placas geradas.
 
-**Problema.** O `expo-sqlite` é nativo e não roda no Jest.
+**Placas geradas.**
 
-**Decisão.** Os services acessam o banco por uma interface mínima, `SqlDatabase` (`execAsync`, `runAsync`, `getFirstAsync`, `getAllAsync`), obtida do `databaseClient`. No app, o cliente recebe um adaptador do `expo-sqlite`. Nos testes, recebe um adaptador do `sql.js`, que é o próprio SQLite compilado para WebAssembly.
+1. Círculos de tamanhos variados são distribuídos dentro de um disco, sem sobreposição, por amostragem com rejeição acelerada por grade espacial. Uma semente fixa torna a placa sempre igual.
+2. Cada algarismo é desenhado em sete segmentos. Um ponto pertence a uma figura quando seu centro fica a menos de meia largura de traço de algum segmento daquele algarismo.
+3. O fundo é a cor base, no diagrama CIE xyY. Cada figura é a cor base deslocada 0,08 **ao longo da linha de confusão** que passa pelo ponto copuntal do seu tipo (protan, deutan ou tritan), com a mesma luminância Y. Quem tem aquele tipo vê figura e fundo quase iguais.
+4. Na placa de classificação, o algarismo da esquerda segue a linha protan e o da direita, a linha deutan, como nas placas 22 a 25 do manual: quem é protan tende a ver só o 2, e quem é deutan, só o 4.
+5. Cada ponto recebe um fator de luminância sorteado da mesma lista para figura e fundo, o que elimina pistas de brilho.
 
-**Consequência.** Os testes executam o SQL real, inclusive migrações e restrições, sem simulações (_mocks_). Cada linha lida do banco passa por um schema Zod, que valida e converte para o tipo do domínio sem conversões de tipo forçadas.
+**Escolha das cores.** As cores base foram escolhidas por busca numa grade do espaço sRGB, com a simulação de dicromatas de Machado, Oliveira e Fernandes (2009). Para cada figura, a diferença de cor (ΔE no CIELAB) cai a menos de 30% na simulação do próprio tipo e continua acima de 40% nas simulações dos outros dois tipos. Por isso a placa protan usa um fundo azul-violeta, a deutan um fundo vermelho-alaranjado e as tritan fundos verde-amarelados, regiões onde as linhas de confusão dos tipos se afastam.
 
-## 6. Correção de cores
+**Pontuação.** `scoreScreening` compara cada resposta com a leitura esperada e devolve uma de três categorias: `sem_sinais` (as oito placas de teste lidas como o esperado), `alterado` (pelo menos uma leitura diferente) e `inconclusivo` (a placa de controle não foi lida como 12).
 
-**Modelo de simulação.** Machado, Oliveira e Fernandes (2009) propõem um modelo fisiológico da deficiência de visão de cores e publicam matrizes 3×3, em RGB linear, para protanomalia, deuteranomalia e tritanomalia, com severidade de 0,0 a 1,0 em passos de 0,1. Para graus intermediários, o app interpola linearmente as duas matrizes vizinhas.
+**Sugestão de tipo.** No resultado `alterado`, cada placa lida de outra forma soma um ponto de evidência:
 
-**Correção.** Sendo `S` a matriz de simulação, `(I − S)·c` é a informação de cor que a pessoa não percebe. Essa diferença é redistribuída para canais perceptíveis por uma matriz `E` (Fidaner; Lin; Ozguven, 2005). Para protan e deutan, o erro vai para verde e azul; para tritan, vai para vermelho e verde:
+- placa de Ishihara: vermelho-verde, sem tipo;
+- placa gerada de um eixo: um ponto para o tipo do eixo;
+- placa de classificação: se faltou só um algarismo, dois pontos para o tipo daquele algarismo; se faltaram os dois, um ponto para cada.
 
-```
-C = I + k · E · (I − S)
-```
+Se houver evidência vermelho-verde, o tipo sugerido é protan ou deutan, o que tiver mais pontos; no empate, "vermelho e verde, sem tipo definido", e a correção começa pela deuteranomalia, o tipo mais frequente. Sem evidência vermelho-verde e com placas tritan lidas de outra forma, o tipo sugerido é tritan.
 
-Nessa fórmula, `k` é a intensidade escolhida pela pessoa.
+**Aviso médico.** A sugestão aparece sempre como "padrão compatível com", nunca como diagnóstico, junto do aviso de procurar um oftalmologista, que confirma se há daltonismo, o tipo e o grau com a série completa de Ishihara, o anomaloscópio ou o teste de Farnsworth-Munsell. No tipo tritan, o texto lembra que o padrão também pode vir de outras alterações nos olhos.
 
-**Propriedades verificadas em testes.** Com `k = 0`, nada muda. Cinzas neutros nunca mudam, porque cada linha de `S` soma 1. A intensidade escala a correção linearmente. Para pares de cores confundíveis, a distância percebida após a correção é maior ou igual à de antes.
+**Antes do teste.** Ao iniciar, o app desliga a correção de cores do sistema, quando tem a liberação, para que ela não altere as placas.
 
-**Execução na GPU.** Por ser linear, `C` vira um `ColorMatrix` 4×5 do Skia, aplicado entre `SRGBToLinearGamma` e `LinearToSRGBGamma`. Assim a operação acontece em espaço linear, como o modelo exige, e a resposta ao controle de intensidade é imediata.
+**Limitações.** O conjunto não é o do manual, as placas geradas e a regra de sugestão não passaram por validação clínica, a simulação de Machado representa dicromatas e não as formas leves, e a tela do celular não é calibrada. O resultado é apenas indicativo. O uso das placas originais no Brasil precisa ser confirmado antes de qualquer distribuição pública.
 
-**Escopo.** A correção vale dentro do app (fotos e prévia). Corrigir a tela de outros apps não está ao alcance de um app comum: no Android, a permissão `SYSTEM_ALERT_WINDOW` só desenha uma janela por cima das demais e não dá acesso aos pixels que ficam abaixo, e os filtros de cor nativos dependem de uma permissão reservada a apps do sistema; no iOS, não há API para isso. A correção da tela inteira continua a cargo dos filtros nativos.
+## 6. Correção de cores do Android
 
-**Uso.** A correção é ligada quando o perfil é criado, com intensidade de 0,7, e a pessoa pode desligá-la ou ajustá-la na tela inicial. Na foto aberta em "Identificar", o botão "Ver original" alterna entre a imagem original e a corrigida, e "Compartilhar corrigida" gera uma cópia em JPEG com a correção aplicada. A cópia é renderizada fora da tela pelo Skia, com o mesmo filtro, e limitada a 2048 pixels no lado maior, para caber na textura da GPU de aparelhos modestos.
+**Problema.** Corrigir o daltonismo exige calcular uma cor nova para cada ponto a partir da cor original. Um app comum não tem acesso aos pontos exibidos por outros apps, e uma janela por cima da tela só consegue misturar uma cor a tudo.
 
-## 7. Identificação de cor
+**Decisão.** Usar a correção de cores de acessibilidade do próprio Android, aplicada pelo sistema na composição da tela, e fazer o app configurá-la. O módulo nativo grava nas configurações seguras:
 
-1. **Média de um bloco de pixels** ao redor do toque, ponderada pela transparência, para reduzir o ruído do sensor, da compressão JPEG e da textura do objeto. O lado do bloco corresponde a 8 dp da foto exibida, com mínimo de 5 pixels: em uma foto de 4000×3000 mostrada com 360 dp de largura, são 89×89 pixels. Um bloco fixo de 5×5 cobriria menos de meio dp nessa foto.
-2. **Espaço HSV em forma de cone** (`x = s·v·cos h`, `y = s·v·sen h`, `z = 0,5·v`). A mesma superfície sob luz diferente muda principalmente o brilho (`V`); com peso menor no brilho, o nome fica mais estável.
-3. **Acromáticos tratados antes da busca:** saturação abaixo de 0,12 vira branco ou cinza, e brilho abaixo de 0,12 vira preto.
-4. **Tabela de 32 nomes em PT-BR**, testada para que cada cor de referência seja reconhecida como ela mesma.
-5. **Descrição** ("Vermelho escuro, tom quente") baseada na luminosidade CIE L* e na faixa de matiz.
-6. **Leitura da cor original**, mesmo com a correção ligada, porque o objetivo é informar a cor real do objeto.
+| Chave                                               | Valor                                                    |
+| --------------------------------------------------- | -------------------------------------------------------- |
+| `accessibility_display_daltonizer_enabled`          | 1 ligada, 0 desligada                                    |
+| `accessibility_display_daltonizer`                  | 11 protanomalia, 12 deuteranomalia, 13 tritanomalia      |
+| `accessibility_display_daltonizer_saturation_level` | intensidade de 1 a 10, padrão 7 (Android 15 ou superior) |
 
-## 8. Teste de triagem com placas geradas
+A tela Correção tem o interruptor, a escolha do tipo, o controle de intensidade e a sugestão da última triagem. O resultado da triagem tem o botão "Ligar a correção", que grava o tipo sugerido e liga a correção num toque.
 
-**Problema.** As placas de Ishihara são protegidas por direitos autorais.
+**Liberação.** Gravar essas configurações exige `WRITE_SECURE_SETTINGS`, que não é destinada a apps de terceiros. Ela é concedida uma única vez pelo computador, com `adb shell pm grant br.edu.unespar.colorsense android.permission.WRITE_SECURE_SETTINGS`, e vale até o app ser desinstalado. Sem a liberação, a tela mostra o comando e o botão que abre a tela de correção de cor do sistema.
 
-**Decisão.** Gerar as placas por algoritmo:
+**Intensidade.** O ajuste de intensidade foi incluído no Android 15 e depende de uma flag do sistema (`enable_color_correction_saturation`). O app mostra o controle a partir do Android 15; em aparelhos sem a flag, o valor é gravado mas não muda a tela. Em versões anteriores, a tela explica que a intensidade é fixa.
 
-1. Círculos de tamanhos variados são distribuídos sem sobreposição, por amostragem com rejeição acelerada por grade espacial. Uma semente fixa torna as placas iguais em qualquer aparelho.
-2. O número é desenhado em sete segmentos. Um ponto pertence à figura quando seu centro fica a menos de meia largura de traço de algum segmento.
-3. As cores de figura e fundo partem de uma cor base no diagrama CIE xyY e são deslocadas em sentidos opostos **ao longo da linha de confusão** que passa pelo ponto copuntal do tipo (protan ou deutan), com a mesma luminância Y. Para um dicromata desse tipo, as duas cores são metâmeras, isto é, parecem idênticas.
-4. Cada ponto recebe um fator de luminância sorteado da mesma lista para figura e fundo, o que elimina pistas de brilho.
-5. A primeira placa é de demonstração: figura e fundo diferem em luminância, então todos devem vê-la. Ela funciona como controle do teste.
+**Limitações.** A liberação depende de um computador, o que serve a um protótipo e a uma demonstração, mas não a uma distribuição em loja. As chaves são internas do Android e podem mudar, e alguns fabricantes trocam a correção do Android por uma própria, que essas chaves não controlam. O ColorSense escolhe o tipo e a intensidade, mas não altera o cálculo da correção.
 
-**Validação automatizada.** Os testes verificam que todas as cores estão no gamut sRGB, que figura e fundo têm a mesma luminância e que, na simulação dicromática (Machado, severidade 1,0), a diferença entre elas cai para menos de 35% da diferença vista por um observador típico.
+## 7. Notificação fixa
 
-**Pontuação.** Com 3 ou mais erros nas 8 placas vermelho-verde (37,5%), o resultado é `provavel_deficiencia`; caso contrário, `provavel_normal`. O tipo sugerido é o que tem mais erros; em caso de empate, sugere-se deutan, o tipo mais prevalente. Se a placa de demonstração for errada, o resultado é inconclusivo e não é salvo. A sessão em andamento fica em uma store Zustand; a resposta de cada placa é validada por React Hook Form e Zod.
+**Funcionamento.** Quando a correção é ligada pelo app, o `CorrectionStatusService` entra em primeiro plano (tipo `specialUse`) e mostra uma notificação fixa de baixa prioridade com o tipo, a intensidade e o botão "Desligar correção". O serviço registra um `ContentObserver` nas três chaves: se o tipo ou a intensidade mudam, a notificação é atualizada; se a correção é desligada, pelo app, pela notificação ou pelas configurações, o serviço se encerra e a notificação some.
 
-**Limitações.** As telas não são calibradas e as placas não passaram por validação clínica. O resultado é apenas uma triagem e sempre aparece com o aviso de que não substitui avaliação médica. A triagem só sugere um tipo para o perfil; a confirmação é sempre da pessoa.
+**Desligar pela notificação.** O botão envia um broadcast explícito ao `TurnOffReceiver`, que grava `enabled = 0`. Um broadcast funciona mesmo que o processo do app tenha sido encerrado, ao contrário de iniciar um serviço a partir de segundo plano, que o Android 12 restringe.
 
-## 9. Avaliação de usabilidade (SUS)
+**Reinício.** A correção do Android continua ligada depois de reiniciar o aparelho, mas o serviço não. O `BootReceiver` recebe `BOOT_COMPLETED` e `MY_PACKAGE_REPLACED` e, se a correção estiver ligada e a liberação concedida, mostra a notificação de novo. O app também sincroniza a notificação sempre que é aberto.
 
-- As 10 afirmações do _System Usability Scale_ (Brooke, 1996) em português, com escala Likert de 1 a 5, uma por tela e com barra de progresso.
-- Pontuação: itens ímpares valem `resposta − 1`, itens pares valem `5 − resposta`, e a soma é multiplicada por 2,5, o que resulta em 0 a 100.
-- Antes do questionário, o participante informa se tem daltonismo (sim, não ou não sei), o que permite comparar os grupos. O apelido é opcional.
-- O formulário inteiro é um único React Hook Form validado por Zod. O envio só é aceito com as 10 respostas.
-- Exportação em CSV (uma coluna por item, pronta para planilha ou R) e em JSON (com as triagens), pelo menu de compartilhamento do sistema.
-- Interpretação: média de referência 68; adjetivos aproximados de Bangor, Kortum e Miller (2009).
+**Alternativa descartada.** Uma notificação comum, sem serviço, ficaria desatualizada quando a pessoa mudasse a correção pelas configurações ou pelo atalho rápido do sistema. O serviço só existe enquanto a correção está ligada e não faz nada além de observar três chaves.
 
-## 10. Design system e acessibilidade
+## 8. Privacidade
+
+O pacote final não pede permissão de acesso à internet: o plugin `plugins/with-release-without-internet.js` remove `INTERNET` da variante de release, e ela continua só na de depuração, que precisa do servidor de desenvolvimento. Não há conta de usuário nem envio de dados. Nenhuma das permissões declaradas dá acesso ao conteúdo de outros aplicativos, e o app não pede mais a permissão de sobrepor a outros apps.
+
+## 9. Design system e acessibilidade
 
 - Tokens de cor, espaçamento, raio e tipografia em `shared/constants/theme-tokens.ts`, nos temas claro e escuro.
 - **Contraste WCAG 2.1 AA verificado por teste automatizado:** texto ≥ 4,5:1 e contornos ou controles ≥ 3:1, nos dois temas.
-- **Cor nunca sozinha:** Switch, CorrectionToggle, ChoiceCard, TabBar, Notice e campo com erro combinam cor, palavra e forma.
-- Controles deslizantes próprios com papel `adjustable` e ações de incrementar e decrementar, utilizáveis com TalkBack e VoiceOver.
-- Alvos de toque de no mínimo 48 dp; resultados anunciados em região _live_; texto escalável até 200%.
-- Pendências da especificação tratadas: orientação paisagem liberada; modo "explorar por pontos" na foto (grade 9×9 navegada por setas); layout que se ajusta a partir de 320 dp de largura, com largura máxima de 600 dp.
+- **Cor nunca sozinha:** os estados ligado e desligado, a opção selecionada e os avisos combinam cor, palavra e forma.
+- Controle deslizante com papel `adjustable` e ações de incrementar e decrementar, utilizável com o TalkBack.
+- Alvos de toque de no mínimo 48 dp e resultados anunciados em região _live_.
 
-## 11. Qualidade
+## 10. Qualidade
 
-| Conjunto de testes                                         | O que verifica                                                          |
-| ---------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `color-conversion`, `deficiency-names`                     | conversões de cor, contraste, nomes de tipo e grau                      |
-| `theme-tokens`                                             | contraste WCAG AA de todos os pares de tokens                           |
-| `daltonize`, `export-size`                                 | tabela de Machado, interpolação, propriedades da correção, tamanho da cópia exportada |
-| `name-color`, `sampling`                                   | nomeação em PT-BR, enquadramento, bloco de amostra, grade de exploração |
-| `generate-plate`, `score-screening`, `use-screening-store` | gamut, isoluminância, invisibilidade para dicromatas, pontuação, sessão |
-| `score-sus`, `evaluation-service`, `export-file-service`   | pontuação SUS, schemas Zod, persistência, CSV e JSON, gravação antes do compartilhamento |
-| `profile-service`                                          | gravação e leitura do perfil no SQLite, restrições, migrações           |
-| `components`                                               | papéis e estados de acessibilidade dos componentes                      |
+| Conjunto de testes    | O que verifica                                                                                                                                                                               |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `score-screening`     | as três categorias de resultado, a sugestão de tipo (protan, deutan, tritan e vermelho-verde), a placa de classificação, a placa de controle, a de algarismo oculto e as respostas digitadas |
+| `generate-plate`      | as cinco placas geradas: mesma placa a cada geração, pontos suficientes em cada figura, cores no gamut sRGB, mesma luminância e cada figura sumindo só na simulação do próprio tipo          |
+| `use-screening-store` | registro da resposta de cada placa, avanço e limite na última placa                                                                                                                          |
+| `color-correction`    | tipos e valores do Android, intensidade de 1 a 10, tipo ligado a partir da sugestão e comando de liberação                                                                                   |
+| `color-conversion`    | conversões entre formatos e espaços de cor e razão de contraste                                                                                                                              |
+| `theme-tokens`        | contraste WCAG AA dos pares de cores dos temas claro e escuro                                                                                                                                |
+| `components`          | rótulos, estados e respostas ao toque dos componentes de interface                                                                                                                           |
 
-Comandos: `npm test`, `npm run typecheck`, `npm run lint` (oxlint), `npm run format:check` (Prettier).
+São 97 testes em 7 arquivos. O módulo em Kotlin depende do sistema e é verificado pelos testes funcionais no emulador.
 
-`npm run bench` mede o tempo das funções de cálculo (matrizes, correção de pixel na CPU, nomeação e geração das placas) e imprime a mediana de cinco repetições. Serve para comparar o custo relativo das operações; o tempo no aparelho precisa ser medido no aparelho.
+Comandos: `npm test`, `npm run typecheck`, `npm run lint` (oxlint) e `npm run format:check` (Prettier), ou `npm run check` para todos.
 
-## 12. Trabalhos futuros
+## 11. Trabalhos futuros
 
-- Integração com os filtros de cor nativos do sistema, que são a única forma de corrigir a tela inteira.
-- Correção ao vivo sobre a câmera (Skia com `react-native-vision-camera` e _frame processors_).
-- Validação das placas com participantes e comparação com o teste de Ishihara aplicado por profissional.
-- Calibração de cor por cartão de referência na foto.
+- Avaliação com participantes, depois da consulta ao Comitê de Ética em Pesquisa.
+- Comparação do tipo sugerido com o diagnóstico de um oftalmologista, para calibrar a regra de sugestão.
+- Testes em aparelhos físicos de diferentes fabricantes e versões do Android, em especial os que trocam a correção do sistema por uma própria.
+- Confirmação dos direitos das placas no Brasil ou troca das placas originais por placas geradas validadas.
+- Uma forma de liberação sem computador, como a depuração sem fio do Android 11 ou superior.
 
 ## Referências
 
-- BANGOR, A.; KORTUM, P.; MILLER, J. Determining what individual SUS scores mean: adding an adjective rating scale. _Journal of Usability Studies_, v. 4, n. 3, p. 114–123, 2009.
 - BRASIL. Lei nº 13.709, de 14 de agosto de 2018. Lei Geral de Proteção de Dados Pessoais (LGPD).
-- BROOKE, J. SUS: a "quick and dirty" usability scale. In: JORDAN, P. W. et al. (ed.). _Usability Evaluation in Industry_. London: Taylor & Francis, 1996.
-- FIDANER, O.; LIN, P.; OZGUVEN, N. _Analysis of Color Blindness_. Stanford University, 2005.
+- GOOGLE. _Settings.Secure_; _Foreground service types_; _Restrictions on starting a foreground service from the background_. Android Developers, 2026.
+- ISHIHARA, S. _The series of plates designed as a test for colour deficiency: 38 plates edition_. Tokyo: Kanehara Trading, [s.d.].
 - MACHADO, G. M.; OLIVEIRA, M. M.; FERNANDES, L. A. F. A Physiologically-based Model for Simulation of Color Vision Deficiency. _IEEE Transactions on Visualization and Computer Graphics_, v. 15, n. 6, p. 1291–1298, 2009.
 - W3C. _Web Content Accessibility Guidelines (WCAG) 2.1_, 2018.
+- WIKIMEDIA COMMONS. _Category: Ishihara plates_, 2026.
