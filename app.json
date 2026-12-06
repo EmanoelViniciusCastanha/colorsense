@@ -6,14 +6,7 @@
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
-    "ios": {
-      "supportsTablet": true,
-      "bundleIdentifier": "br.edu.unespar.colorsense",
-      "infoPlist": {
-        "NSCameraUsageDescription": "O ColorSense usa a câmera para fotografar objetos e identificar o nome das cores.",
-        "NSPhotoLibraryUsageDescription": "O ColorSense acessa a galeria para você escolher uma foto e identificar cores."
-      }
-    },
+    "platforms": ["android"],
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#F4F2ED",
@@ -23,15 +16,15 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "br.edu.unespar.colorsense",
-      "permissions": ["android.permission.CAMERA"]
-    },
-    "web": {
-      "favicon": "./assets/favicon.png"
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.VIBRATE",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ]
     },
     "plugins": [
-      "expo-sqlite",
       "expo-font",
-      "expo-sharing",
       [
         "expo-splash-screen",
         {
@@ -41,13 +34,8 @@
           }
         }
       ],
-      [
-        "expo-image-picker",
-        {
-          "cameraPermission": "O ColorSense usa a câmera para fotografar objetos e identificar o nome das cores.",
-          "photosPermission": "O ColorSense acessa a galeria para você escolher uma foto e identificar cores."
-        }
-      ]
+      "./plugins/with-release-without-internet",
+      "./plugins/with-windows-long-path-cmake"
     ],
     "scheme": "colorsense"
   }

@@ -13,8 +13,8 @@ expo-env.d.ts
 *.tsbuildinfo
 .metro-health-check*
 
-android
-ios
+/android
+/ios
 .kotlin
 *.orig.*
 *.jks
@@ -31,3 +31,5 @@ ios
 
 .env
 .env.*
+
+modules/*/android/build
