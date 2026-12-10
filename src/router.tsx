@@ -18,6 +18,7 @@ import { fonts } from '@/shared/constants/theme-tokens'
 
 const Stack = createNativeStackNavigator<RootStackParamList>()
 const Tabs = createBottomTabNavigator<TabParamList>()
+const gestureLocked = { gestureEnabled: false } as const
 
 function MainTabs() {
   return (
@@ -46,7 +47,6 @@ interface AppRouterProps {
 
 export function AppRouter({ onboarded }: AppRouterProps) {
   const { colors, scheme } = useTheme()
-  const gestureLocked = { gestureEnabled: false }
 
   const navigationTheme = useMemo<Theme>(() => {
     const base = scheme === 'dark' ? DarkTheme : DefaultTheme
