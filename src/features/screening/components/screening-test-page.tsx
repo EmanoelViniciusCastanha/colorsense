@@ -30,7 +30,7 @@ export function ScreeningTestPage({ navigation }: RootScreenProps<'screening-tes
   const { colors } = useTheme()
   const { width, height } = useWindowDimensions()
   const currentIndex = useScreeningStore((state) => state.currentIndex)
-  const answerCurrent = useScreeningStore((state) => state.answerCurrent)
+  const answerPlate = useScreeningStore((state) => state.answerPlate)
   const saveScore = useLastScreeningStore((state) => state.saveScore)
 
   const { control, handleSubmit, reset, formState } = useForm<PlateAnswerFormValues>({
@@ -57,10 +57,12 @@ export function ScreeningTestPage({ navigation }: RootScreenProps<'screening-tes
     navigation.replace(appRoutes.screeningResult, { score })
   }
 
-  const submitAnswer = (value: string | null) => {
-    answerCurrent(value)
-    reset({ answer: '' })
+  const submitAnswer = (plateId: string, value: string | null) => {
+    const answeredBefore = useScreeningStore.getState().answers.length
+    answerPlate(plateId, value)
     const { answers } = useScreeningStore.getState()
+    if (answers.length === answeredBefore) return
+    reset({ answer: '' })
     if (answers.length >= total) finishScreening(answers)
   }
 
@@ -71,9 +73,9 @@ export function ScreeningTestPage({ navigation }: RootScreenProps<'screening-tes
     ])
   }
 
-  const onConfirm = handleSubmit(({ answer }) => submitAnswer(answer))
-
   if (!plate) return null
+
+  const onConfirm = handleSubmit(({ answer }) => submitAnswer(plate.id, answer))
 
   return (
     <Screen
@@ -93,7 +95,7 @@ export function ScreeningTestPage({ navigation }: RootScreenProps<'screening-tes
             variant="secondary"
             label="Não vejo número"
             icon={EyeOff}
-            onPress={() => submitAnswer(null)}
+            onPress={() => submitAnswer(plate.id, null)}
             testID="no-number"
           />
         </>

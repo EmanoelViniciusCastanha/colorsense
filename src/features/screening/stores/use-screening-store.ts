@@ -7,17 +7,17 @@ import type { PlateAnswer } from '@/features/screening/types/plate'
 interface ScreeningState {
   currentIndex: number
   answers: readonly PlateAnswer[]
-  answerCurrent: (value: string | null) => void
+  answerPlate: (plateId: string, value: string | null) => void
   reset: () => void
 }
 
 export const useScreeningStore = create<ScreeningState>()((set) => ({
   currentIndex: 0,
   answers: [],
-  answerCurrent: (value) =>
+  answerPlate: (plateId, value) =>
     set((state) => {
       const plate = screeningPlates[state.currentIndex]
-      if (!plate) return state
+      if (plate?.id !== plateId) return state
       return {
         answers: [...state.answers, { plateId: plate.id, value: normalizeAnswer(value) }],
         currentIndex: state.currentIndex + 1,
