@@ -1,8 +1,9 @@
-import { useFocusEffect } from '@react-navigation/native'
+import { useFocusEffect, useNavigation } from '@react-navigation/native'
 import { useCallback, useEffect } from 'react'
 import { AppState } from 'react-native'
 
 export function useRefreshOnResume(refresh: () => void): void {
+  const navigation = useNavigation()
   useFocusEffect(
     useCallback(() => {
       refresh()
@@ -10,8 +11,8 @@ export function useRefreshOnResume(refresh: () => void): void {
   )
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active') refresh()
+      if (state === 'active' && navigation.isFocused()) refresh()
     })
     return () => subscription.remove()
-  }, [refresh])
+  }, [navigation, refresh])
 }
