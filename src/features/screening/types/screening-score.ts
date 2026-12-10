@@ -20,7 +20,6 @@ export interface PlateFinding {
   readonly answer: string | null
   readonly missing: readonly string[]
   readonly points: ScreeningSuggestion | null
-  readonly weight: number
 }
 
 export interface ScreeningScore {

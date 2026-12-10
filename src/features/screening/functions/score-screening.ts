@@ -76,7 +76,6 @@ export function scoreScreening(
   const findings: PlateFinding[] = plates.flatMap((plate, index) => {
     const answer = answerOf(plate)
     if (plate.role === 'control' || readsAsNormal(plate, answer)) return []
-    const plateWeight = plateEvidence(plate, answer)
     return [
       {
         position: index + 1,
@@ -84,8 +83,7 @@ export function scoreScreening(
         expected: plate.expected,
         answer: normalizeAnswer(answer),
         missing: missingDigits(plate, answer),
-        points: suggestType(plateWeight),
-        weight: Math.max(plateWeight.protan, plateWeight.deutan, plateWeight.tritan, 1),
+        points: suggestType(plateEvidence(plate, answer)),
       },
     ]
   })
