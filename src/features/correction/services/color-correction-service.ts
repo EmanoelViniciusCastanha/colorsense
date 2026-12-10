@@ -33,6 +33,13 @@ async function requestNotificationPermission(): Promise<void> {
   await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS)
 }
 
+async function activate(mode: DeficiencyType, level: number | null): Promise<boolean> {
+  if (!native?.setMode(daltonizerValues[mode])) return false
+  if (level !== null && native.isLevelSupported()) native.setLevel(level)
+  await requestNotificationPermission()
+  return native.setEnabled(true)
+}
+
 export const colorCorrectionService = {
   status(): CorrectionStatus {
     if (!native) {
@@ -60,17 +67,12 @@ export const colorCorrectionService = {
     }
   },
 
-  async activate(mode: DeficiencyType): Promise<boolean> {
-    if (!native?.setMode(daltonizerValues[mode])) return false
-    await requestNotificationPermission()
-    return native.setEnabled(true)
+  activate(mode: DeficiencyType): Promise<boolean> {
+    return activate(mode, null)
   },
 
-  async applySuggestion(mode: DeficiencyType): Promise<boolean> {
-    if (!native?.setMode(daltonizerValues[mode])) return false
-    if (native.isLevelSupported()) native.setLevel(correctionLevels.initial)
-    await requestNotificationPermission()
-    return native.setEnabled(true)
+  applySuggestion(mode: DeficiencyType): Promise<boolean> {
+    return activate(mode, correctionLevels.initial)
   },
 
   async setEnabled(enabled: boolean): Promise<boolean> {
