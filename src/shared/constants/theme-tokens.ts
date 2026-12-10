@@ -71,8 +71,6 @@ export const space = {
 } as const
 
 export const radius = {
-  photo: 4,
-  chip: 6,
   thumb: 8,
   control: 10,
   card: 12,
@@ -99,7 +97,6 @@ export const fonts = {
 } as const
 
 export type TypeVariant =
-  | 'colorName'
   | 'display'
   | 'title1'
   | 'title2'
@@ -113,7 +110,6 @@ export type TypeVariant =
   | 'tab'
 
 export const typography: Record<TypeVariant, TextStyle> = {
-  colorName: { fontFamily: fonts.bold, fontSize: 40, lineHeight: 44, letterSpacing: -0.6 },
   display: { fontFamily: fonts.bold, fontSize: 38, lineHeight: 42 },
   title1: { fontFamily: fonts.bold, fontSize: 28, lineHeight: 36 },
   title2: { fontFamily: fonts.bold, fontSize: 24, lineHeight: 30 },
