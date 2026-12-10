@@ -47,9 +47,9 @@ export function CorrectionPage() {
         </AppText>
       </View>
 
-      {suggestion && lastScreening && lastScreening.findings.length > 0 ? (
+      {suggestion && suggestedMode && lastScreening && lastScreening.findings.length > 0 ? (
         <SuggestionReasons
-          title={`Escolhido pela triagem: ${deficiencyTypeNames[correctionForSuggestion(suggestion)].anomaly.toLowerCase()}`}
+          title={`Escolhido pela triagem: ${deficiencyTypeNames[suggestedMode].anomaly.toLowerCase()}`}
           suggestion={suggestion}
           evidence={lastScreening.evidence}
           findings={lastScreening.findings}
