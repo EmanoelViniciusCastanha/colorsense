@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native'
-import { SafeAreaView, type Edge } from 'react-native-safe-area-context'
+import { SafeAreaView } from 'react-native-safe-area-context'
 import { useTheme } from '@/hooks/use-theme'
 import { contentMaxWidth, space } from '@/shared/constants/theme-tokens'
 
@@ -8,24 +8,12 @@ type Props = {
   readonly children: ReactNode
   readonly header?: ReactNode
   readonly footer?: ReactNode
-  readonly edges?: readonly Edge[]
-  readonly testID?: string
 }
 
-export function Screen({
-  children,
-  header,
-  footer,
-  edges = ['top', 'left', 'right'],
-  testID,
-}: Props) {
+export function Screen({ children, header, footer }: Props) {
   const { colors } = useTheme()
   return (
-    <SafeAreaView
-      testID={testID}
-      edges={edges}
-      style={[styles.safe, { backgroundColor: colors.bg }]}
-    >
+    <SafeAreaView edges={safeEdges} style={[styles.safe, { backgroundColor: colors.bg }]}>
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -49,6 +37,8 @@ export function Screen({
     </SafeAreaView>
   )
 }
+
+const safeEdges = ['top', 'left', 'right'] as const
 
 const styles = StyleSheet.create({
   safe: {

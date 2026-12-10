@@ -15,9 +15,7 @@ type Props = {
   readonly trailingIcon?: LucideIcon
   readonly disabled?: boolean
   readonly loading?: boolean
-  readonly compact?: boolean
   readonly accessibilityHint?: string
-  readonly accessibilityLabel?: string
   readonly testID?: string
 }
 
@@ -29,9 +27,7 @@ export function Button({
   trailingIcon: TrailingIcon,
   disabled = false,
   loading = false,
-  compact = false,
   accessibilityHint,
-  accessibilityLabel,
   testID,
 }: Props) {
   const { colors } = useTheme()
@@ -75,13 +71,7 @@ export function Button({
   const iconColor = colors[tone]
 
   return (
-    <View
-      style={[
-        styles.focusRing,
-        { borderColor: focused ? colors.blue : 'transparent' },
-        compact && styles.compactRing,
-      ]}
-    >
+    <View style={[styles.focusRing, { borderColor: focused ? colors.blue : 'transparent' }]}>
       <Pressable
         testID={testID}
         onPress={onPress}
@@ -89,20 +79,18 @@ export function Button({
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         accessibilityRole="button"
-        accessibilityLabel={accessibilityLabel ?? label}
+        accessibilityLabel={label}
         accessibilityHint={accessibilityHint}
         accessibilityState={{ disabled: inactive, busy: loading }}
         style={({ pressed }) => [
           styles.button,
-          compact && styles.compact,
           {
             backgroundColor: palette.background,
             borderColor: palette.borderColor,
             borderStyle: palette.borderStyle,
             borderWidth: variant === 'primary' && !inactive ? 0 : border.control,
             opacity: pressed ? 0.82 : 1,
-            justifyContent:
-              TrailingIcon && !compact ? 'space-between' : compact ? 'center' : 'flex-start',
+            justifyContent: TrailingIcon ? 'space-between' : 'flex-start',
           },
         ]}
       >
@@ -131,9 +119,6 @@ const styles = StyleSheet.create({
     padding: 2,
     alignSelf: 'stretch',
   },
-  compactRing: {
-    flex: 1,
-  },
   button: {
     minHeight: buttonHeight,
     borderRadius: radius.control,
@@ -141,10 +126,6 @@ const styles = StyleSheet.create({
     paddingVertical: space.md,
     flexDirection: 'row',
     alignItems: 'center',
-  },
-  compact: {
-    minHeight: 48,
-    paddingHorizontal: space.md,
   },
   content: {
     flexDirection: 'row',

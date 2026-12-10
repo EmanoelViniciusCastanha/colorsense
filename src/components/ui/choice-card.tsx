@@ -1,5 +1,4 @@
 import { Check } from 'lucide-react-native'
-import type { ReactNode } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { useTheme } from '@/hooks/use-theme'
 import { border, radius, space, touchTarget } from '@/shared/constants/theme-tokens'
@@ -10,9 +9,7 @@ type Props = {
   readonly description?: string
   readonly selected: boolean
   readonly onPress: () => void
-  readonly leading?: ReactNode
   readonly compact?: boolean
-  readonly accessibilityHint?: string
   readonly testID?: string
 }
 
@@ -21,9 +18,7 @@ export function ChoiceCard({
   description,
   selected,
   onPress,
-  leading,
   compact = false,
-  accessibilityHint,
   testID,
 }: Props) {
   const { colors } = useTheme()
@@ -34,7 +29,6 @@ export function ChoiceCard({
       accessibilityRole="radio"
       accessibilityState={{ checked: selected, selected }}
       accessibilityLabel={description ? `${title}. ${description}` : title}
-      accessibilityHint={accessibilityHint}
       style={({ pressed }) => [
         styles.card,
         compact && styles.compact,
@@ -47,7 +41,6 @@ export function ChoiceCard({
         },
       ]}
     >
-      {leading ? <View style={styles.leading}>{leading}</View> : null}
       <View style={styles.body}>
         <AppText variant="bodyStrong">{title}</AppText>
         {description ? (
@@ -86,9 +79,6 @@ const styles = StyleSheet.create({
   },
   compact: {
     alignItems: 'center',
-  },
-  leading: {
-    paddingTop: 2,
   },
   body: {
     flex: 1,

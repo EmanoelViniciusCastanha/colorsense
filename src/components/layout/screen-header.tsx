@@ -1,18 +1,15 @@
 import { ArrowLeft } from 'lucide-react-native'
-import type { ReactNode } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { useTheme } from '@/hooks/use-theme'
 import { space, touchTarget } from '@/shared/constants/theme-tokens'
 import { AppText } from '@/components/ui/app-text'
 
 type Props = {
-  readonly title?: string
   readonly overline?: string
   readonly onBack?: () => void
-  readonly right?: ReactNode
 }
 
-export function ScreenHeader({ title, overline, onBack, right }: Props) {
+export function ScreenHeader({ overline, onBack }: Props) {
   const { colors } = useTheme()
   return (
     <View style={styles.row}>
@@ -27,19 +24,12 @@ export function ScreenHeader({ title, overline, onBack, right }: Props) {
           <ArrowLeft color={colors.text} size={24} strokeWidth={2} />
         </Pressable>
       ) : null}
-      {title ? (
-        <AppText variant="title2" accessibilityRole="header" style={styles.title}>
-          {title}
-        </AppText>
-      ) : (
-        <View style={styles.title} />
-      )}
+      <View style={styles.spacer} />
       {overline ? (
         <AppText variant="label" tone="text2">
           {overline}
         </AppText>
       ) : null}
-      {right}
     </View>
   )
 }
@@ -58,7 +48,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  title: {
+  spacer: {
     flex: 1,
   },
 })
