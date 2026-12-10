@@ -52,36 +52,44 @@ export function plateColors(spec: GeneratedPlateSpec): PlateColors {
   }
 }
 
-const cellKey = (column: number, row: number) => `${column}:${row}`
+const neighbourReach = Math.ceil((largestRadius * 2 + dotGap) / packingCellSize)
+const gridSpan = 2 * Math.ceil(1 / packingCellSize) + 2 * neighbourReach + 1
+
+const cellKey = (column: number, row: number) => column * gridSpan + row
+
+function collidesWithAny(bucket: readonly Circle[] | undefined, candidate: Circle): boolean {
+  if (!bucket) return false
+  for (const other of bucket) {
+    const dx = other.x - candidate.x
+    const dy = other.y - candidate.y
+    const minDistance = other.r + candidate.r + dotGap
+    if (dx * dx + dy * dy < minDistance * minDistance) return true
+  }
+  return false
+}
 
 function packCircles(random: RandomSource): readonly Circle[] {
   const circles: Circle[] = []
-  const grid = new Map<string, Circle[]>()
-  const reach = Math.ceil((largestRadius * 2) / packingCellSize) + 1
+  const grid = new Map<number, Circle[]>()
   for (let attempt = 0; attempt < placementAttempts; attempt += 1) {
     const r = pickRandom(random, dotRadii)
     const angle = random() * Math.PI * 2
     const distance = Math.sqrt(random()) * (1 - r)
-    const x = Math.cos(angle) * distance
-    const y = Math.sin(angle) * distance
-    const column = Math.floor(x / packingCellSize)
-    const row = Math.floor(y / packingCellSize)
+    const candidate = { x: Math.cos(angle) * distance, y: Math.sin(angle) * distance, r }
+    const column = Math.floor(candidate.x / packingCellSize)
+    const row = Math.floor(candidate.y / packingCellSize)
     let collides = false
-    for (let dc = -reach; dc <= reach && !collides; dc += 1) {
-      for (let dr = -reach; dr <= reach && !collides; dr += 1) {
-        const neighbours = grid.get(cellKey(column + dc, row + dr))
-        collides =
-          neighbours?.some(
-            (other) => Math.hypot(other.x - x, other.y - y) < other.r + r + dotGap,
-          ) ?? false
+    for (let dc = -neighbourReach; dc <= neighbourReach && !collides; dc += 1) {
+      for (let dr = -neighbourReach; dr <= neighbourReach && !collides; dr += 1) {
+        collides = collidesWithAny(grid.get(cellKey(column + dc, row + dr)), candidate)
       }
     }
     if (collides) continue
-    const circle = { x, y, r }
-    circles.push(circle)
-    const bucket = grid.get(cellKey(column, row))
-    if (bucket) bucket.push(circle)
-    else grid.set(cellKey(column, row), [circle])
+    circles.push(candidate)
+    const key = cellKey(column, row)
+    const bucket = grid.get(key)
+    if (bucket) bucket.push(candidate)
+    else grid.set(key, [candidate])
   }
   return circles
 }
