@@ -1,8 +1,9 @@
 import { memo, useMemo } from 'react'
 import { Image, StyleSheet } from 'react-native'
-import Svg, { Circle } from 'react-native-svg'
+import Svg, { Circle, Path } from 'react-native-svg'
 
 import { getGeneratedPlate } from '@/features/screening/functions/generate-plate'
+import { plateDotPaths } from '@/features/screening/functions/plate-paths'
 import type { GeneratedPlateSpec, ScreeningPlate } from '@/features/screening/types/plate'
 import { useTheme } from '@/hooks/use-theme'
 
@@ -22,9 +23,11 @@ const GeneratedPlateView = memo(function GeneratedPlateView({
   label: string
 }) {
   const { colors } = useTheme()
-  const plate = useMemo(() => getGeneratedPlate(spec), [spec])
   const half = size / 2
-  const radius = half - 4
+  const paths = useMemo(
+    () => plateDotPaths(getGeneratedPlate(spec).dots, half, half - 4),
+    [spec, half],
+  )
   return (
     <Svg
       width={size}
@@ -42,14 +45,8 @@ const GeneratedPlateView = memo(function GeneratedPlateView({
         stroke={colors.line}
         strokeWidth={1}
       />
-      {plate.dots.map((dot, index) => (
-        <Circle
-          key={index}
-          cx={half + dot.x * radius}
-          cy={half + dot.y * radius}
-          r={dot.r * radius}
-          fill={dot.fill}
-        />
+      {paths.map((path) => (
+        <Path key={path.fill} d={path.d} fill={path.fill} />
       ))}
     </Svg>
   )
