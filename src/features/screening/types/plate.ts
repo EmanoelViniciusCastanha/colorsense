@@ -29,7 +29,6 @@ interface BasePlate {
 
 export interface IshiharaPlate extends BasePlate {
   readonly source: 'ishihara'
-  readonly ishiharaNumber: number
   readonly image: ImageSourcePropType
 }
 

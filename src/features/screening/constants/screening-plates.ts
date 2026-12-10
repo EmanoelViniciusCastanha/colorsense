@@ -8,7 +8,6 @@ export const screeningPlates: readonly ScreeningPlate[] = [
     group: 'controle',
     expected: '12',
     source: 'ishihara',
-    ishiharaNumber: 1,
     image: require('../../../../assets/plates/ishihara-01.png'),
   },
   {
@@ -18,7 +17,6 @@ export const screeningPlates: readonly ScreeningPlate[] = [
     group: 'transformacao',
     expected: '74',
     source: 'ishihara',
-    ishiharaNumber: 9,
     image: require('../../../../assets/plates/ishihara-09.png'),
   },
   {
@@ -37,7 +35,6 @@ export const screeningPlates: readonly ScreeningPlate[] = [
     group: 'desaparecimento',
     expected: '6',
     source: 'ishihara',
-    ishiharaNumber: 11,
     image: require('../../../../assets/plates/ishihara-11.png'),
   },
   {
@@ -90,7 +87,6 @@ export const screeningPlates: readonly ScreeningPlate[] = [
     group: 'algarismo_oculto',
     expected: null,
     source: 'ishihara',
-    ishiharaNumber: 19,
     image: require('../../../../assets/plates/ishihara-19.png'),
   },
 ]
