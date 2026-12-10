@@ -2,11 +2,14 @@ package expo.modules.colorcorrection
 
 import android.content.Context
 import android.content.pm.PackageManager
+import android.os.Build
+import java.util.concurrent.TimeUnit
 import rikka.shizuku.Shizuku
 
 internal object ShizukuGrant {
   const val PACKAGE = "moe.shizuku.privileged.api"
   private const val REQUEST_CODE = 4108
+  private const val GRANT_TIMEOUT_SECONDS = 15L
 
   fun isInstalled(context: Context): Boolean =
     try {
@@ -46,7 +49,15 @@ internal object ShizukuGrant {
     )
     newProcess.isAccessible = true
     val process = newProcess.invoke(null, command, null, null) as Process
-    process.waitFor()
+    waitWithTimeout(process)
     return DaltonizerSettings.canWrite(context)
+  }
+
+  private fun waitWithTimeout(process: Process) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+      process.waitFor()
+      return
+    }
+    if (!process.waitFor(GRANT_TIMEOUT_SECONDS, TimeUnit.SECONDS)) process.destroy()
   }
 }
