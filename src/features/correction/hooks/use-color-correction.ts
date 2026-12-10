@@ -37,10 +37,14 @@ export function useColorCorrection() {
 
   const grantWithShizuku = useCallback(async () => {
     setGranting(true)
-    const result = await colorCorrectionService.grantWithShizuku()
-    setGranting(false)
-    setGrantResult(result)
-    refresh()
+    try {
+      setGrantResult(await colorCorrectionService.grantWithShizuku())
+    } catch {
+      setGrantResult('failed')
+    } finally {
+      setGranting(false)
+      refresh()
+    }
   }, [refresh])
 
   return {
